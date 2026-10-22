@@ -20,6 +20,7 @@ import {
   Zap,
   Filter,
   Bookmark,
+  Search,
 } from 'lucide-react';
 
 export default function Home() {
@@ -48,6 +49,41 @@ export default function Home() {
       window.history.replaceState({}, '', url.toString());
     }
   };
+
+  const [searchQuery, setSearchQueryState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('search') || params.get('q') || '';
+    }
+    return '';
+  });
+
+  const handleSearch = (q: string) => {
+    setSearchQueryState(q);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (!q.trim()) {
+        url.searchParams.delete('search');
+        url.searchParams.delete('q');
+      } else {
+        url.searchParams.set('search', q.trim());
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
+  // Sync state on browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('search') || params.get('q') || '';
+      setSearchQueryState(q);
+      const topic = params.get('topic') || params.get('filter') || 'all';
+      setActiveFilterState(topic);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<'radar' | 'national' | 'predictions' | 'saved'>('radar');
   const [articles, setArticles] = useState<Article[]>([]);
@@ -105,7 +141,13 @@ export default function Home() {
         queryParams.set('limit', '50');
 
         let endpoint = '';
-        if (activeTab === 'saved') {
+        if (searchQuery.trim()) {
+          queryParams.set('search', searchQuery.trim());
+          if (activeFilter !== 'all') {
+            queryParams.set('topic', activeFilter);
+          }
+          endpoint = `/articles?${queryParams.toString()}`;
+        } else if (activeTab === 'saved') {
           endpoint = `/articles/saved?limit=50`;
         } else if (activeFilter !== 'all') {
           queryParams.set('topic', activeFilter);
@@ -192,7 +234,7 @@ export default function Home() {
     }
 
     loadArticles();
-  }, [activeFilter, activeTab, user]);
+  }, [activeFilter, activeTab, user, searchQuery]);
 
   // Load dynamic monitored sources
   useEffect(() => {
@@ -217,8 +259,13 @@ export default function Home() {
       {/* Dynamic Top Economic Indicator Ticker */}
       <MacroStrip />
 
-      {/* Main Navbar */}
-      <Navbar lang={lang} onToggleLang={() => setLang(lang === 'en' ? 'bn' : 'en')} />
+      {/* Main Navbar with Interactive Search */}
+      <Navbar
+        lang={lang}
+        onToggleLang={() => setLang(lang === 'en' ? 'bn' : 'en')}
+        searchQuery={searchQuery}
+        onSearch={handleSearch}
+      />
 
       {/* Body Container */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-1 gap-6 items-start">
@@ -261,13 +308,13 @@ export default function Home() {
 
           {/* Dynamic Feed Tabs Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200">
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <div className="w-full flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
               <button
                 onClick={() => {
                   setActiveTab('radar');
                   setActiveFilter('all');
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`cursor-pointer flex-1 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTab === 'radar'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -282,7 +329,7 @@ export default function Home() {
                   setActiveTab('national');
                   setActiveFilter('economy-inflation');
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`cursor-pointer flex-1 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTab === 'national'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -297,7 +344,7 @@ export default function Home() {
                   setActiveTab('predictions');
                   setActiveFilter('all');
                 }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`cursor-pointer flex-1 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTab === 'predictions'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -305,26 +352,6 @@ export default function Home() {
               >
                 <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
                 <span>{lang === 'en' ? 'Predictions' : 'ভবিষ্যদ্বাণী'}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('saved');
-                  setActiveFilter('all');
-                }}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-                  activeTab === 'saved'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Bookmark className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />
-                <span>{lang === 'en' ? 'Saved News' : 'সংরক্ষিত সংবাদ'}</span>
-                {savedArticleIds.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800">
-                    {savedArticleIds.length}
-                  </span>
-                )}
               </button>
             </div>
 
@@ -394,6 +421,32 @@ export default function Home() {
             })}
           </div>
 
+          {/* Active Search Filter Banner */}
+          {searchQuery.trim() && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs shadow-2xs">
+              <div className="flex items-center gap-2.5 text-emerald-950 font-medium truncate">
+                <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <Search className="w-3.5 h-3.5" />
+                </div>
+                <span className="truncate">
+                  Showing results for{' '}
+                  <span className="font-bold underline text-emerald-900">&ldquo;{searchQuery}&rdquo;</span>
+                  {!isLoading && (
+                    <span className="text-slate-500 font-mono text-[11px] ml-1.5 font-normal">
+                      ({articles.length} {articles.length === 1 ? 'report' : 'reports'} found)
+                    </span>
+                  )}
+                </span>
+              </div>
+              <button
+                onClick={() => handleSearch('')}
+                className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-bold text-[11px] transition-colors shrink-0 cursor-pointer shadow-2xs"
+              >
+                Clear Search ✕
+              </button>
+            </div>
+          )}
+
           {/* Article Intelligence Cards List */}
           {isLoading ? (
             <div className="flex flex-col gap-4">
@@ -403,7 +456,23 @@ export default function Home() {
             </div>
           ) : articles.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-white border border-slate-200">
-              {activeTab === 'saved' ? (
+              {searchQuery.trim() ? (
+                <>
+                  <Search className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                  <h3 className="font-bold text-slate-800 text-sm">
+                    No intelligence reports found for &ldquo;{searchQuery}&rdquo;
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Try checking for typos or searching with broader keywords like economy, cricket, politics, or RMG.
+                  </p>
+                  <button
+                    onClick={() => handleSearch('')}
+                    className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
+                  >
+                    Reset & Return to Live Feed
+                  </button>
+                </>
+              ) : activeTab === 'saved' ? (
                 <>
                   <Bookmark className="w-8 h-8 text-emerald-600 fill-emerald-100 mx-auto mb-3" />
                   <h3 className="font-bold text-slate-800 text-sm">No saved news articles yet</h3>
@@ -412,7 +481,7 @@ export default function Home() {
                   </p>
                   <button
                     onClick={() => setActiveTab('radar')}
-                    className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors"
+                    className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
                   >
                     Browse Live Dynamic Radar
                   </button>

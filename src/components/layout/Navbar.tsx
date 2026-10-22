@@ -1,27 +1,142 @@
-'use client';
-
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Search, Radio, Globe, Shield, ShieldCheck, User, LogOut, Settings, Bookmark, CheckCircle2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  Search,
+  Radio,
+  Globe,
+  Shield,
+  ShieldCheck,
+  User,
+  LogOut,
+  Settings,
+  Bookmark,
+  CheckCircle2,
+  X,
+  Loader2,
+  ArrowRight,
+} from 'lucide-react';
 import { useAuth } from '../../providers/auth-context';
+import { api } from '../../lib/api';
 
 export function Navbar({
   lang,
   onToggleLang,
+  searchQuery: externalSearchQuery,
+  onSearch,
 }: {
   lang: 'en' | 'bn';
   onToggleLang: () => void;
+  searchQuery?: string;
+  onSearch?: (query: string) => void;
 }) {
+  const router = useRouter();
   const { user, logout } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(externalSearchQuery || '');
+  const [quickResults, setQuickResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showQuickResults, setShowQuickResults] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Sync external search query if provided
+  useEffect(() => {
+    if (externalSearchQuery !== undefined) {
+      setSearchQuery(externalSearchQuery);
+    }
+  }, [externalSearchQuery]);
+
+  // Global ⌘K / Ctrl+K keyboard shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+      if (e.key === 'Escape') {
+        setShowQuickResults(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Close quick results dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setShowQuickResults(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced live search preview for quick dropdown
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setQuickResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await api.get<{ data: any[] }>(`/articles?search=${encodeURIComponent(q)}&limit=4`);
+        if (res?.data) {
+          setQuickResults(res.data);
+        }
+      } catch (err) {
+        console.error('Quick search error', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setShowQuickResults(false);
+    const q = searchQuery.trim();
+    if (onSearch) {
+      onSearch(q);
+    } else {
+      router.push(`/?search=${encodeURIComponent(q)}`);
+    }
+  };
+
+  const handleClear = () => {
+    setSearchQuery('');
+    setQuickResults([]);
+    setShowQuickResults(false);
+    if (onSearch) {
+      onSearch('');
+    }
+  };
+
+  const handleSelectArticle = (item: any) => {
+    setShowQuickResults(false);
+    const q = item.title;
+    setSearchQuery(q);
+    if (onSearch) {
+      onSearch(q);
+    } else {
+      router.push(`/?search=${encodeURIComponent(q)}`);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 nav-blur">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
           {/* Logo & Radar status */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <Link href="/" className="flex items-center gap-3 group">
               <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-md group-hover:bg-emerald-700 transition-colors">
                 <Radio className="w-5 h-5 text-white animate-pulse" />
@@ -37,27 +152,103 @@ export function Navbar({
             </Link>
 
             {/* Live API & Ingestion Health Badge */}
-            <div className="hidden lg:flex items-center gap-2 ml-4 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-mono">
+            <div className="hidden xl:flex items-center gap-2 ml-4 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-mono">
               <span className="w-2 h-2 rounded-full bg-emerald-600 radar-live-dot" />
               <span>LIVE API • 10 SOURCES MONITORED</span>
             </div>
           </div>
 
-          {/* Search bar */}
-          <div className="flex-1 max-w-md hidden md:block">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          {/* Functional Search bar */}
+          <div className="flex-1 max-w-md relative" ref={searchContainerRef}>
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
                 placeholder={lang === 'en' ? 'Search intelligence, sectors, entities, policies...' : 'অনুসন্ধান করুন নীতি, প্রতিষ্ঠান, খাত, পূর্বাভাস...'}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-sans"
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowQuickResults(true);
+                }}
+                onFocus={() => {
+                  if (searchQuery.trim().length >= 2) setShowQuickResults(true);
+                }}
+                className="w-full pl-9 pr-14 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-sans"
               />
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 bg-white border border-slate-200 rounded px-1.5 py-0.5 font-mono shadow-xs">
-                ⌘K
-              </span>
-            </div>
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    title="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => searchInputRef.current?.focus()}
+                  className="hidden sm:inline-block text-[10px] text-slate-400 bg-white border border-slate-200 rounded px-1.5 py-0.5 font-mono shadow-xs hover:border-slate-300"
+                  title="Press ⌘K or Ctrl+K to search"
+                >
+                  ⌘K
+                </button>
+              </div>
+            </form>
+
+            {/* Quick Live Search Dropdown */}
+            {showQuickResults && searchQuery.trim().length >= 2 && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <span className="font-bold text-slate-700">Live Matching Reports</span>
+                  {isSearching ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  ) : (
+                    <span>{quickResults.length} found</span>
+                  )}
+                </div>
+
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  {quickResults.length > 0 ? (
+                    quickResults.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        onClick={() => handleSelectArticle(item)}
+                        className="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 transition-colors flex flex-col gap-0.5 group"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 truncate">
+                            {item.source?.name || 'Verified Source'}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {new Date(item.publishedAt || item.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 line-clamp-1">
+                          {lang === 'bn' && item.titleBn ? item.titleBn : item.title}
+                        </p>
+                      </button>
+                    ))
+                  ) : !isSearching ? (
+                    <div className="px-4 py-4 text-center text-xs text-slate-500">
+                      No matching news found for &ldquo;{searchQuery}&rdquo;
+                    </div>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleSubmit()}
+                  className="w-full px-3.5 py-2 bg-slate-50 hover:bg-emerald-600 hover:text-white transition-colors text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 border-t border-slate-200 cursor-pointer"
+                >
+                  <span>Press Enter to view all results for &ldquo;{searchQuery}&rdquo;</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Actions & Profile */}
@@ -95,14 +286,6 @@ export function Navbar({
             {/* Auth status */}
             {user ? (
               <div className="flex items-center gap-2">
-                <Link
-                  href="/saved"
-                  title="Saved Articles"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50 text-xs font-semibold text-slate-700 hover:text-emerald-800 transition-colors shadow-xs"
-                >
-                  <Bookmark className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />
-                  <span className="hidden sm:inline">Saved News</span>
-                </Link>
 
                 <div className="relative">
                   <button

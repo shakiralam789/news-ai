@@ -114,7 +114,7 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
               src={article.imageUrl}
               alt={article.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
               onError={() => setImgError(true)}
             />
             {/* Publisher Editorial Photo attribution badge */}
