@@ -1,0 +1,153 @@
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'USER' | 'EDITOR' | 'ADMIN';
+  onboardingDone: boolean;
+}
+
+export interface InterestCategory {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameBn: string;
+  description?: string;
+  icon: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface NewsSource {
+  id: string;
+  name: string;
+  domain: string;
+  country: string;
+  language: string;
+  category: string;
+  topicCoverage: string[];
+  reliabilityRating: number;
+  reliabilityNotes?: string;
+  ingestionMethod: string;
+  feedUrl?: string;
+  isEnabled: boolean;
+  lastFetchedAt?: string;
+}
+
+export interface Article {
+  id: string;
+  title: string;
+  titleBn?: string;
+  summary?: string;
+  summaryBn?: string;
+  content: string;
+  imageUrl?: string;
+  canonicalUrl: string;
+  publishedAt: string;
+  source: {
+    id: string;
+    name: string;
+    domain: string;
+    reliabilityRating: number;
+  };
+  topics: {
+    category: {
+      id: string;
+      slug: string;
+      nameEn: string;
+      nameBn: string;
+      icon: string;
+    };
+  }[];
+  analysis?: {
+    id: string;
+    whatHappened: string;
+    whyItHappened: string;
+    bangladeshSignificance: string;
+    careerBusinessImpact: string;
+    whatHappensNext: string;
+    indicatorsToWatch: string[];
+    sentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
+    confidenceScore: number;
+  };
+}
+
+class ApiClient {
+  private getHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('bir_token');
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+    }
+    return headers;
+  }
+
+  async get<T>(path: string): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return res.json();
+  }
+
+  async post<T>(path: string, body?: any): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return res.json();
+  }
+
+  async put<T>(path: string, body?: any): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return res.json();
+  }
+
+  async patch<T>(path: string, body?: any): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return res.json();
+  }
+
+  async delete<T>(path: string): Promise<T> {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: res.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return res.json();
+  }
+}
+
+export const api = new ApiClient();

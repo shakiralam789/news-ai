@@ -1,0 +1,239 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { api, InterestCategory } from '../../lib/api';
+import { useAuth } from '../../providers/auth-context';
+import { Compass, Check, ArrowRight, Sparkles, Sliders } from 'lucide-react';
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [categories, setCategories] = useState<InterestCategory[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [profession, setProfession] = useState('Software Engineer');
+  const [depth, setDepth] = useState<'BRIEF' | 'STANDARD' | 'DEEP'>('STANDARD');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await api.get<InterestCategory[]>('/interests/categories');
+        setCategories(data);
+        const defaultSlugs = ['software-engineering', 'economy-inflation', 'banking-finance', 'ai-automation', 'politics-governance'];
+        const preselected = data.filter((c) => defaultSlugs.includes(c.slug)).map((c) => c.id);
+        setSelectedIds(preselected);
+      } catch (err) {
+        console.error('Failed to load categories', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadCategories();
+  }, []);
+
+  const toggleCategory = (id: string) => {
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter((item) => item !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
+  };
+
+  const handleSelectPreset = (preset: string) => {
+    if (preset === 'tech') {
+      const ids = categories
+        .filter((c) => ['software-engineering', 'ai-automation', 'tech-startups', 'jobs-recruitment'].includes(c.slug))
+        .map((c) => c.id);
+      setSelectedIds(ids);
+    } else if (preset === 'macro') {
+      const ids = categories
+        .filter((c) => ['economy-inflation', 'banking-finance', 'forex-remittance', 'energy-fuel', 'imports-exports'].includes(c.slug))
+        .map((c) => c.id);
+      setSelectedIds(ids);
+    } else if (preset === 'all') {
+      setSelectedIds(categories.map((c) => c.id));
+    }
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      if (user) {
+        await api.put('/users/me/interests', { categoryIds: selectedIds });
+        await api.patch('/users/me/profile', { profession });
+        await api.patch('/users/me/preferences', { analysisDepth: depth });
+      }
+      router.push('/');
+    } catch (err) {
+      console.error('Failed to save preferences', err);
+      router.push('/');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto w-full">
+        {/* Header */}
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold mb-3">
+            <Compass className="w-4 h-4 animate-spin text-emerald-600" />
+            <span>RADAR CALIBRATION</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mb-2">
+            Calibrate Your <span className="text-emerald-700">Bangladesh Intelligence Radar</span>
+          </h1>
+          <p className="text-sm text-slate-600 max-w-xl mx-auto">
+            Choose what you care about. Our AI synthesizes news from 10 national sources into clear answers for your profession and investments.
+          </p>
+        </div>
+
+        {/* Quick Presets */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <Sliders className="w-4 h-4 text-emerald-600" />
+            <span>Quick focus profiles:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => handleSelectPreset('tech')}
+              className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+            >
+              💻 Tech & AI Engineering
+            </button>
+            <button
+              onClick={() => handleSelectPreset('macro')}
+              className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+            >
+              📈 Macro Economy & Forex
+            </button>
+            <button
+              onClick={() => handleSelectPreset('all')}
+              className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+            >
+              🌐 Comprehensive (All 22)
+            </button>
+          </div>
+        </div>
+
+        {/* 22 Interest Categories Grid */}
+        <div className="mb-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">
+              Select Interest Sectors ({selectedIds.length} of {categories.length} selected)
+            </h2>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {[...Array(9)].map((_, i) => (
+                <div key={i} className="h-20 rounded-xl bg-white border border-slate-200 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {categories.map((cat) => {
+                const isSelected = selectedIds.includes(cat.id);
+                return (
+                  <div
+                    key={cat.id}
+                    onClick={() => toggleCategory(cat.id)}
+                    className={`cursor-pointer p-4 rounded-xl border transition-all select-none flex items-start justify-between gap-3 ${
+                      isSelected
+                        ? 'bg-emerald-50/70 border-emerald-400 shadow-xs'
+                        : 'bg-white border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="text-2xl">{cat.icon}</span>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-bold text-slate-900">{cat.nameEn}</span>
+                        <span className="text-xs text-slate-500 font-serif">{cat.nameBn}</span>
+                      </div>
+                    </div>
+                    <div
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                        isSelected
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* User Role & Depth Customization */}
+        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs mb-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
+              Your Professional Role
+            </label>
+            <p className="text-xs text-slate-500 mb-2">
+              Personalizes the &quot;How it affects me&quot; section of each intelligence dossier:
+            </p>
+            <select
+              value={profession}
+              onChange={(e) => setProfession(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600"
+            >
+              <option value="Software Engineer">Software Engineer / Tech Lead</option>
+              <option value="Startup Founder">Startup Founder / Entrepreneur</option>
+              <option value="Business Owner / Exporter">Business Owner / Exporter</option>
+              <option value="Financial & Investment Analyst">Financial & Investment Analyst</option>
+              <option value="Policy & Government Researcher">Policy & Government Researcher</option>
+              <option value="University Student">University Student / Job Seeker</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
+              Default Analysis Depth
+            </label>
+            <p className="text-xs text-slate-500 mb-2">
+              Choose how deep you want the AI intelligence dossier to be:
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {(['BRIEF', 'STANDARD', 'DEEP'] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDepth(d)}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
+                    depth === d
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Submit & Go to Radar */}
+        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+          <span className="text-xs text-slate-500 font-medium">
+            You can modify these channels anytime in your settings.
+          </span>
+          <button
+            onClick={handleSave}
+            disabled={isSaving}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50"
+          >
+            <span>{isSaving ? 'Calibrating...' : 'Launch Intelligence Radar'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
