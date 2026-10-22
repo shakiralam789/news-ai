@@ -19,7 +19,7 @@ import {
   Check,
   Camera,
 } from 'lucide-react';
-import { Article } from '../../lib/api';
+import { Article, api } from '../../lib/api';
 
 interface ArticleCardProps {
   article: Article;
@@ -33,6 +33,25 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
   const [feedback, setFeedback] = useState<'helpful' | 'misleading' | null>(null);
   const [saved, setSaved] = useState(isSaved);
   const [imgError, setImgError] = useState(false);
+
+  React.useEffect(() => {
+    setSaved(isSaved);
+  }, [isSaved]);
+
+  const handleToggleSave = async () => {
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+    onSave?.(article.id);
+    try {
+      if (nextSaved) {
+        await api.post(`/articles/${article.id}/save`);
+      } else {
+        await api.delete(`/articles/${article.id}/save`);
+      }
+    } catch (err) {
+      console.warn('Failed to sync save state to backend', err);
+    }
+  };
 
   const analysis = article.analysis;
 
@@ -229,10 +248,7 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                setSaved(!saved);
-                onSave?.(article.id);
-              }}
+              onClick={handleToggleSave}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 saved
                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'

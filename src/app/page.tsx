@@ -19,6 +19,7 @@ import {
   Network,
   Zap,
   Filter,
+  Bookmark,
 } from 'lucide-react';
 
 export default function Home() {
@@ -48,12 +49,28 @@ export default function Home() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<'radar' | 'national' | 'predictions'>('radar');
+  const [activeTab, setActiveTab] = useState<'radar' | 'national' | 'predictions' | 'saved'>('radar');
   const [articles, setArticles] = useState<Article[]>([]);
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [userInterests, setUserInterests] = useState<string[]>([]);
+  const [savedArticleIds, setSavedArticleIds] = useState<string[]>([]);
+
+  // Load user's saved articles from database
+  useEffect(() => {
+    async function loadSavedArticles() {
+      if (user) {
+        try {
+          const res = await api.get<{ data: any[] }>('/articles/saved?limit=100');
+          if (res?.data) {
+            setSavedArticleIds(res.data.map((item: any) => item.id || item.articleId));
+          }
+        } catch {}
+      }
+    }
+    loadSavedArticles();
+  }, [user]);
 
   // Load user's saved interests from database or localStorage
   useEffect(() => {
@@ -88,7 +105,9 @@ export default function Home() {
         queryParams.set('limit', '50');
 
         let endpoint = '';
-        if (activeFilter !== 'all') {
+        if (activeTab === 'saved') {
+          endpoint = `/articles/saved?limit=50`;
+        } else if (activeFilter !== 'all') {
           queryParams.set('topic', activeFilter);
           endpoint = `/articles?${queryParams.toString()}`;
         } else if (activeTab === 'national') {
@@ -287,6 +306,26 @@ export default function Home() {
                 <TrendingUp className="w-3.5 h-3.5 text-sky-600" />
                 <span>{lang === 'en' ? 'Predictions' : 'ভবিষ্যদ্বাণী'}</span>
               </button>
+
+              <button
+                onClick={() => {
+                  setActiveTab('saved');
+                  setActiveFilter('all');
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                  activeTab === 'saved'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Bookmark className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />
+                <span>{lang === 'en' ? 'Saved News' : 'সংরক্ষিত সংবাদ'}</span>
+                {savedArticleIds.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800">
+                    {savedArticleIds.length}
+                  </span>
+                )}
+              </button>
             </div>
 
             <div className="text-xs text-slate-500 font-mono font-medium">
@@ -364,14 +403,42 @@ export default function Home() {
             </div>
           ) : articles.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-white border border-slate-200">
-              <Compass className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-              <h3 className="font-bold text-slate-800 text-sm">No articles found in this category</h3>
-              <p className="text-xs text-slate-500 mt-1">Try switching to Live Dynamic Radar or another topic filter.</p>
+              {activeTab === 'saved' ? (
+                <>
+                  <Bookmark className="w-8 h-8 text-emerald-600 fill-emerald-100 mx-auto mb-3" />
+                  <h3 className="font-bold text-slate-800 text-sm">No saved news articles yet</h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Click the bookmark icon on any news card to save it into your personal intelligence dossier.
+                  </p>
+                  <button
+                    onClick={() => setActiveTab('radar')}
+                    className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors"
+                  >
+                    Browse Live Dynamic Radar
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Compass className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                  <h3 className="font-bold text-slate-800 text-sm">No articles found in this category</h3>
+                  <p className="text-xs text-slate-500 mt-1">Try switching to Live Dynamic Radar or another topic filter.</p>
+                </>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-5">
               {articles.map((article) => (
-                <ArticleCard key={article.id} article={article} lang={lang} />
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  lang={lang}
+                  isSaved={savedArticleIds.includes(article.id)}
+                  onSave={(id) => {
+                    setSavedArticleIds((prev) =>
+                      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+                    );
+                  }}
+                />
               ))}
             </div>
           )}

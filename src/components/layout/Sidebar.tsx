@@ -16,6 +16,7 @@ import {
   Network,
   ChevronDown,
   ChevronUp,
+  Bookmark,
 } from 'lucide-react';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
@@ -213,7 +214,28 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
         </div>
       </div>
 
-      {/* 2. Analysis & Predictions */}
+      {/* 2. Intelligence Vault & Saved */}
+      <div className="flex flex-col gap-1.5">
+        <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
+          {lang === 'en' ? 'Personal Vault' : 'ব্যক্তিগত সংগ্রহ'}
+        </h3>
+        <div className="flex flex-col gap-1">
+          <Link
+            href="/saved"
+            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-emerald-900 bg-slate-50 hover:bg-emerald-50/80 transition-all border border-slate-200/80 hover:border-emerald-300 group shadow-2xs"
+          >
+            <div className="flex items-center gap-2.5">
+              <Bookmark className="w-4 h-4 text-emerald-600 fill-emerald-100 group-hover:scale-110 transition-transform" />
+              <span>{lang === 'en' ? 'Saved News Dossiers' : 'সংরক্ষিত সংবাদ'}</span>
+            </div>
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              SAVED
+            </span>
+          </Link>
+        </div>
+      </div>
+
+      {/* 3. Analysis & Predictions */}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
           {lang === 'en' ? 'Analysis & Predictions' : 'বিশ্লেষণ ও পূর্বাভাস'}
