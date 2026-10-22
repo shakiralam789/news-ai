@@ -30,6 +30,8 @@ export default function Home() {
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [userInterests, setUserInterests] = useState<string[]>([]);
+
   // Load dynamic articles based on tab & active category filter
   useEffect(() => {
     async function loadArticles() {
@@ -38,13 +40,24 @@ export default function Home() {
         const queryParams = new URLSearchParams();
         queryParams.set('limit', '50');
 
+        let endpoint = '';
         if (activeFilter !== 'all') {
           queryParams.set('topic', activeFilter);
+          endpoint = `/articles?${queryParams.toString()}`;
         } else if (activeTab === 'national') {
           queryParams.set('topic', 'economy-inflation');
+          endpoint = `/articles?${queryParams.toString()}`;
+        } else if (user && activeTab === 'radar') {
+          endpoint = `/articles/feed?limit=50`;
+        } else {
+          endpoint = `/articles?${queryParams.toString()}`;
         }
 
-        const res = await api.get<{ data: any[] }>(`/articles?${queryParams.toString()}`);
+        const res = await api.get<{ data: any[]; meta?: any }>(endpoint);
+        if (res.meta?.userInterests) {
+          setUserInterests(res.meta.userInterests);
+        }
+
         if (res.data && res.data.length > 0) {
           let formatted: Article[] = res.data.map((item: any) => {
             const firstAnalysis = item.analyses && item.analyses.length > 0 ? item.analyses[0] : null;
@@ -59,14 +72,17 @@ export default function Home() {
               canonicalUrl: item.canonicalUrl,
               publishedAt: item.publishedAt || item.createdAt,
               source: item.source || { name: 'Verified Source', domain: 'source.gov.bd', reliabilityRating: 85 },
+              isAiRecommended: item.isAiRecommended,
+              matchedInterests: item.matchedInterests,
+              recommendationReason: item.recommendationReason,
               topics:
                 item.topics?.map((t: any) => ({
                   category: {
                     id: t.topic,
                     slug: t.topic,
-                    nameEn: t.topic.replace(/-/g, ' ').toUpperCase(),
-                    nameBn: t.topic,
-                    icon: '📌',
+                    nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
+                    nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
+                    icon: t.topic === 'sports' ? '⚽' : '📌',
                   },
                 })) || [],
               analysis: firstAnalysis
@@ -110,7 +126,7 @@ export default function Home() {
     }
 
     loadArticles();
-  }, [activeFilter, activeTab]);
+  }, [activeFilter, activeTab, user]);
 
   // Load dynamic monitored sources
   useEffect(() => {
@@ -229,6 +245,67 @@ export default function Home() {
             <div className="text-xs text-slate-500 font-mono font-medium">
               Showing <span className="text-slate-900 font-bold">{articles.length}</span> Dynamic Live Articles
             </div>
+          </div>
+
+          {/* AI Interest Personalization Banner */}
+          {user && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border border-emerald-200/80 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <span>AI Interest Radar Active</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
+                      LIVE
+                    </span>
+                  </h3>
+                  <p className="text-[11px] text-slate-600">
+                    {userInterests.length > 0
+                      ? `AI curating news for your interests: ${userInterests.map((s) => s.replace(/-/g, ' ')).join(', ')}`
+                      : 'AI automatically surfaces news from 12 verified national publishers matching your interests.'}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/onboarding"
+                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline shrink-0"
+              >
+                Adjust Interests →
+              </Link>
+            </div>
+          )}
+
+          {/* Quick Filter Interest Pills (including Sports!) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {[
+              { id: 'all', label: lang === 'en' ? 'All Intelligence' : 'সকল গোয়েন্দা তথ্য', icon: '🌐' },
+              { id: 'sports', label: lang === 'en' ? 'Sports & Athletics' : 'খেলাধুলা', icon: '⚽' },
+              { id: 'politics-governance', label: lang === 'en' ? 'Politics & Gov' : 'রাজনীতি ও শাসন', icon: '🏛️' },
+              { id: 'economy-inflation', label: lang === 'en' ? 'Economy & Inflation' : 'অর্থনীতি', icon: '📈' },
+              { id: 'banking-finance', label: lang === 'en' ? 'Banking & Finance' : 'ব্যাংকিং', icon: '🏦' },
+              { id: 'software-engineering', label: lang === 'en' ? 'Software & Tech' : 'সফটওয়্যার', icon: '💻' },
+              { id: 'jobs-recruitment', label: lang === 'en' ? 'Jobs & Careers' : 'চাকরি', icon: '💼' },
+            ].map((pill) => {
+              const isSelected = activeFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  onClick={() => {
+                    setActiveFilter(pill.id);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-all ${
+                    isSelected
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>{pill.icon}</span>
+                  <span>{pill.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Article Intelligence Cards List */}

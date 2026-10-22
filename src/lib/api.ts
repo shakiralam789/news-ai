@@ -1,11 +1,33 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
+export interface UserProfile {
+  id?: string;
+  userId?: string;
+  profession?: string | null;
+  industry?: string | null;
+  company?: string | null;
+  location?: string | null;
+  bio?: string | null;
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
   role: 'USER' | 'EDITOR' | 'ADMIN';
+  isActive?: boolean;
   onboardingDone: boolean;
+  createdAt?: string;
+  profile?: UserProfile | null;
+}
+
+export interface FullUser extends User {
+  interestCategories?: InterestCategory[];
+  _count?: {
+    interests: number;
+    savedArticles: number;
+    readingEvents: number;
+  };
 }
 
 export interface InterestCategory {
@@ -71,6 +93,9 @@ export interface Article {
     sentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
     confidenceScore: number;
   };
+  isAiRecommended?: boolean;
+  matchedInterests?: string[];
+  recommendationReason?: string;
 }
 
 class ApiClient {

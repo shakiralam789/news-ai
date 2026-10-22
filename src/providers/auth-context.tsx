@@ -7,7 +7,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name?: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -16,8 +16,26 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  // Initialize synchronously from localStorage to prevent auth flicker on page reload
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('bir_token');
+    }
+    return null;
+  });
+
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const storedUser = localStorage.getItem('bir_user');
+        return storedUser ? JSON.parse(storedUser) : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = async () => {
@@ -30,12 +48,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setToken(storedToken);
-      const res = await api.get<{ user: User }>('/auth/me');
-      setUser(res.user);
-    } catch {
-      localStorage.removeItem('bir_token');
-      setUser(null);
-      setToken(null);
+
+      // Backend /auth/me returns the user object directly, or wrapped { user }
+      const res = await api.get<any>('/auth/me');
+      const userData: User = res?.user || res;
+
+      if (userData && userData.id && userData.email) {
+        setUser(userData);
+        localStorage.setItem('bir_user', JSON.stringify(userData));
+      } else {
+        throw new Error('Invalid user profile response');
+      }
+    } catch (err: any) {
+      // Only discard the session if explicitly unauthorized (token expired/invalid)
+      const msg = err?.message || '';
+      if (msg.includes('401') || msg.toLowerCase().includes('unauthorized') || msg.includes('jwt')) {
+        localStorage.removeItem('bir_token');
+        localStorage.removeItem('bir_user');
+        setUser(null);
+        setToken(null);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -45,14 +77,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<User> => {
     const res = await api.post<{ token: string; user: User }>('/auth/login', {
       email,
       password,
     });
     localStorage.setItem('bir_token', res.token);
+    localStorage.setItem('bir_user', JSON.stringify(res.user));
     setToken(res.token);
     setUser(res.user);
+    return res.user;
   };
 
   const register = async (email: string, password: string, name?: string) => {
@@ -62,12 +96,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       name,
     });
     localStorage.setItem('bir_token', res.token);
+    localStorage.setItem('bir_user', JSON.stringify(res.user));
     setToken(res.token);
     setUser(res.user);
   };
 
   const logout = () => {
     localStorage.removeItem('bir_token');
+    localStorage.removeItem('bir_user');
     setToken(null);
     setUser(null);
   };

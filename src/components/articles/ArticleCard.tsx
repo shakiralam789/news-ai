@@ -17,6 +17,7 @@ import {
   HelpCircle,
   Eye,
   Check,
+  Camera,
 } from 'lucide-react';
 import { Article } from '../../lib/api';
 
@@ -31,6 +32,7 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
   const [isExpanded, setIsExpanded] = useState(false);
   const [feedback, setFeedback] = useState<'helpful' | 'misleading' | null>(null);
   const [saved, setSaved] = useState(isSaved);
+  const [imgError, setImgError] = useState(false);
 
   const analysis = article.analysis;
 
@@ -56,12 +58,25 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
       <div className="p-6">
         {/* Topic tags */}
         <div className="flex flex-wrap items-center gap-2 mb-3">
+          {article.isAiRecommended && (
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold font-mono shadow-2xs"
+              title={article.recommendationReason}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+              <span>🎯 Matched Interest</span>
+            </span>
+          )}
           {article.topics?.map((t, idx) => (
             <span
               key={idx}
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                t.category.slug === 'sports'
+                  ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
             >
-              <span>{t.category.icon}</span>
+              <span>{t.category.icon || (t.category.slug === 'sports' ? '⚽' : '📌')}</span>
               <span>{lang === 'en' ? t.category.nameEn : t.category.nameBn}</span>
             </span>
           ))}
@@ -74,17 +89,30 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
         </div>
 
         {/* Article Image Banner */}
-        {article.imageUrl && (
-          <div className="relative w-full h-48 sm:h-60 mb-4 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-2xs">
+        {article.imageUrl && !imgError && (
+          <div className="relative w-full aspect-[16/9] mb-4 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-2xs group">
             <img
               src={article.imageUrl}
               alt={article.title}
-              className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
-              onError={(e) => {
-                const parent = (e.target as HTMLElement).parentElement;
-                if (parent) parent.style.display = 'none';
-              }}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              onError={() => setImgError(true)}
             />
+            {/* Publisher Editorial Photo attribution badge */}
+            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 opacity-90 group-hover:opacity-100 transition-opacity">
+              <Camera className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{article.source.name} Editorial Cover Photo</span>
+            </div>
+            <a
+              href={article.canonicalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-slate-200 hover:text-white text-[11px] font-medium border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
+              title="Open verified article on publisher site"
+            >
+              <span>Verify on {article.source.name}</span>
+              <ExternalLink className="w-3 h-3 text-emerald-400" />
+            </a>
           </div>
         )}
 

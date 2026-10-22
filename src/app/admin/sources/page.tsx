@@ -115,51 +115,41 @@ export default function AdminSourcesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Navigation back & actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-emerald-700 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Intelligence Radar</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleTriggerIngestion}
-              disabled={isIngesting}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm shadow-emerald-600/20 disabled:opacity-50"
-            >
-              <Zap className={`w-4 h-4 ${isIngesting ? 'animate-bounce' : ''}`} />
-              <span>{isIngesting ? 'Crawling & Analyzing Live RSS Feeds...' : 'Fetch & Ingest Live Feeds Now'}</span>
-            </button>
-
-            <button
-              onClick={loadSources}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Refresh</span>
-            </button>
+    <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold mb-1">
+            <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
+            <span>REAL-TIME STREAM INGESTION</span>
           </div>
-        </div>
-
-        {/* Title */}
-        <div className="mb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold mb-2">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-600" />
-            <span>DYNAMIC SOURCE REGISTRY & CRAWLER</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Bangladesh News & Intelligence Ingestion
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+            News Sources & RSS Publishers
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Real-time RSS ingestion from The Business Standard, Prothom Alo, Dhaka Tribune, and The Daily Star.
+          <p className="text-xs text-slate-500 mt-1">
+            Manage multi-source news streams from Prothom Alo, Daily Star, TBS, Samakal, Jago News, Dhaka Tribune, and Financial Express.
           </p>
         </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={loadSources}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            onClick={handleTriggerIngestion}
+            disabled={isIngesting}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50"
+          >
+            <Zap className={`w-3.5 h-3.5 text-amber-400 ${isIngesting ? 'animate-bounce' : ''}`} />
+            <span>{isIngesting ? 'Ingesting Feeds...' : 'Fetch & Ingest Live Feeds'}</span>
+          </button>
+        </div>
+      </div>
 
         {/* Dynamic Ingest Result Banner */}
         {ingestResult && (
@@ -289,7 +279,6 @@ export default function AdminSourcesPage() {
             })}
           </div>
         )}
-      </div>
     </div>
   );
 }

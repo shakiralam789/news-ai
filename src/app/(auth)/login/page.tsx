@@ -19,8 +19,12 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
     try {
-      await login(email, password);
-      router.push('/');
+      const loggedInUser = await login(email, password);
+      if (loggedInUser.role === 'ADMIN') {
+        router.push('/admin');
+      } else {
+        router.push('/');
+      }
     } catch (err: any) {
       setError(err.message || 'Invalid email or password. Please verify backend is running on port 4000.');
     } finally {
