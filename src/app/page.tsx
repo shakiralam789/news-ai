@@ -24,13 +24,60 @@ import {
 export default function Home() {
   const { user } = useAuth();
   const [lang, setLang] = useState<'en' | 'bn'>('en');
-  const [activeFilter, setActiveFilter] = useState('all');
+  const [activeFilter, setActiveFilterState] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const paramTopic = params.get('topic') || params.get('filter');
+      if (paramTopic) return paramTopic;
+      return localStorage.getItem('bir_active_filter') || 'all';
+    }
+    return 'all';
+  });
+
+  const setActiveFilter = (slug: string) => {
+    setActiveFilterState(slug);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bir_active_filter', slug);
+      const url = new URL(window.location.href);
+      if (slug === 'all') {
+        url.searchParams.delete('topic');
+      } else {
+        url.searchParams.set('topic', slug);
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
   const [activeTab, setActiveTab] = useState<'radar' | 'national' | 'predictions'>('radar');
   const [articles, setArticles] = useState<Article[]>([]);
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [userInterests, setUserInterests] = useState<string[]>([]);
+
+  // Load user's saved interests from database or localStorage
+  useEffect(() => {
+    async function loadUserInterests() {
+      if (user) {
+        try {
+          const myInterests = await api.get<any[]>('/users/me/interests');
+          if (myInterests && Array.isArray(myInterests) && myInterests.length > 0) {
+            const slugs = myInterests.map((ui: any) => ui.category?.slug).filter(Boolean);
+            setUserInterests(slugs);
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('bir_selected_slugs', JSON.stringify(slugs));
+            }
+          }
+        } catch {}
+      } else if (typeof window !== 'undefined') {
+        try {
+          const cached = localStorage.getItem('bir_selected_slugs');
+          if (cached) setUserInterests(JSON.parse(cached));
+        } catch {}
+      }
+    }
+    loadUserInterests();
+  }, [user]);
 
   // Load dynamic articles based on tab & active category filter
   useEffect(() => {
@@ -155,7 +202,7 @@ export default function Home() {
       <Navbar lang={lang} onToggleLang={() => setLang(lang === 'en' ? 'bn' : 'en')} />
 
       {/* Body Container */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-1 gap-6">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-1 gap-6 items-start">
         {/* Left Filter Sidebar */}
         <Sidebar
           lang={lang}
@@ -331,7 +378,7 @@ export default function Home() {
         </main>
 
         {/* Right Intelligence Context & Watchlist Column */}
-        <aside className="w-80 shrink-0 hidden lg:flex flex-col gap-6">
+        <aside className="w-80 shrink-0 hidden lg:flex flex-col gap-6 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 pb-6">
           {/* Dynamic What to Watch This Week derived from live articles */}
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-900 text-xs font-extrabold uppercase tracking-wider font-mono">

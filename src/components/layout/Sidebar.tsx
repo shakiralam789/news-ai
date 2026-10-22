@@ -58,7 +58,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
   const otherCategories = categories.filter((c) => !primarySlugs.includes(c.slug));
 
   return (
-    <aside className="w-64 shrink-0 hidden md:flex flex-col gap-6 py-6 border-r border-slate-200 pr-5">
+    <aside className="w-64 shrink-0 hidden md:flex flex-col gap-6 py-2 pr-5 border-r border-slate-200 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pb-6">
       {/* 1. Intelligence Feeds */}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
@@ -244,37 +244,37 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
         </div>
       </div>
 
-      {/* 3. Verification & Governance */}
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
-          {lang === 'en' ? 'Verification & Sources' : 'উৎস ও সেটিংস'}
-        </h3>
-        <div className="flex flex-col gap-1">
-          <Link
-            href="/admin/sources"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
-          >
-            <div className="flex items-center gap-2.5">
-              <Database className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-              <span>{lang === 'en' ? 'News Sources (Health)' : 'সংবাদ উৎস ও রেটিং'}</span>
-            </div>
-          </Link>
+      {/* 3. Verification & Governance (Admin Only) */}
+      {user?.role === 'ADMIN' && (
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
+            {lang === 'en' ? 'Verification & Sources' : 'উৎস ও সেটিংস'}
+          </h3>
+          <div className="flex flex-col gap-1">
+            <Link
+              href="/admin/sources"
+              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
+            >
+              <div className="flex items-center gap-2.5">
+                <Database className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
+                <span>{lang === 'en' ? 'News Sources (Health)' : 'সংবাদ উৎস ও রেটিং'}</span>
+              </div>
+            </Link>
 
-          <Link
-            href="/onboarding"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
-          >
-            <div className="flex items-center gap-2.5">
-              <Sliders className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-              <span>
-                {lang === 'en'
-                  ? `${categories.length || 23} Interest Sectors`
-                  : `${categories.length || 23}টি পছন্দের বিষয়`}
-              </span>
-            </div>
-          </Link>
+            <Link
+              href="/onboarding"
+              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
+            >
+              <div className="flex items-center gap-2.5">
+                <Sliders className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
+                <span>
+                  {lang === 'en'
+                    ? `${categories.length || 23} Interest Sectors`
+                    : `${categories.length || 23}টি পছন্দের বিষয়`}
+                </span>
+              </div>
+            </Link>
 
-          {user?.role === 'ADMIN' && (
             <Link
               href="/admin/interests"
               className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-emerald-800 bg-emerald-50/60 hover:bg-emerald-100/80 transition-all border border-emerald-200/60"
@@ -287,9 +287,9 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
                 ADMIN
               </span>
             </Link>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Active Verification Callout Box */}
       <div className="mt-auto p-4 rounded-xl bg-white border border-slate-200 shadow-xs">

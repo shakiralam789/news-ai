@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
-import { Compass, Check, ArrowRight, Sparkles, Sliders } from 'lucide-react';
+import { Compass, Check, ArrowRight, Sparkles, Sliders, CheckCircle2 } from 'lucide-react';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -15,59 +15,148 @@ export default function OnboardingPage() {
   const [depth, setDepth] = useState<'BRIEF' | 'STANDARD' | 'DEEP'>('STANDARD');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    async function loadCategories() {
+    async function loadData() {
+      setIsLoading(true);
       try {
-        const data = await api.get<InterestCategory[]>('/interests/categories');
-        setCategories(data);
-        const defaultSlugs = ['software-engineering', 'economy-inflation', 'banking-finance', 'ai-automation', 'politics-governance'];
-        const preselected = data.filter((c) => defaultSlugs.includes(c.slug)).map((c) => c.id);
-        setSelectedIds(preselected);
+        const [categoriesData, myInterests, myProfile, myPrefs] = await Promise.all([
+          api.get<InterestCategory[]>('/interests/categories'),
+          api.get<any[]>('/users/me/interests').catch(() => []),
+          api.get<any>('/users/me/profile').catch(() => null),
+          api.get<any>('/users/me/preferences').catch(() => null),
+        ]);
+
+        setCategories(categoriesData);
+
+        // 1. Check if user already has saved interests in database
+        if (myInterests && Array.isArray(myInterests) && myInterests.length > 0) {
+          const dbIds = myInterests
+            .map((ui: any) => ui.categoryId || ui.category?.id)
+            .filter(Boolean);
+          setSelectedIds(dbIds);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('bir_selected_interests', JSON.stringify(dbIds));
+          }
+        } else {
+          // 2. Check localStorage cache
+          let cachedIds: string[] = [];
+          if (typeof window !== 'undefined') {
+            try {
+              const raw = localStorage.getItem('bir_selected_interests');
+              if (raw) cachedIds = JSON.parse(raw);
+            } catch {}
+          }
+
+          if (cachedIds && cachedIds.length > 0) {
+            setSelectedIds(cachedIds);
+          } else {
+            // 3. Initial default: Sports, Software, Economy, Banking, Politics
+            const defaultSlugs = [
+              'sports',
+              'software-engineering',
+              'economy-inflation',
+              'banking-finance',
+              'politics-governance',
+            ];
+            const preselected = categoriesData
+              .filter((c) => defaultSlugs.includes(c.slug))
+              .map((c) => c.id);
+            setSelectedIds(preselected);
+          }
+        }
+
+        // Restore profession and analysis depth
+        if (myProfile?.profile?.profession) {
+          setProfession(myProfile.profile.profession);
+        }
+        if (myPrefs?.analysisDepth) {
+          setDepth(myPrefs.analysisDepth);
+        }
       } catch (err) {
-        console.error('Failed to load categories', err);
+        console.error('Failed to load calibration data', err);
       } finally {
         setIsLoading(false);
       }
     }
-    loadCategories();
-  }, []);
+
+    loadData();
+  }, [user]);
 
   const toggleCategory = (id: string) => {
+    let updated: string[];
     if (selectedIds.includes(id)) {
-      setSelectedIds(selectedIds.filter((item) => item !== id));
+      updated = selectedIds.filter((item) => item !== id);
     } else {
-      setSelectedIds([...selectedIds, id]);
+      updated = [...selectedIds, id];
+    }
+    setSelectedIds(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bir_selected_interests', JSON.stringify(updated));
     }
   };
 
   const handleSelectPreset = (preset: string) => {
+    let ids: string[] = [];
     if (preset === 'tech') {
-      const ids = categories
-        .filter((c) => ['software-engineering', 'ai-automation', 'tech-startups', 'jobs-recruitment'].includes(c.slug))
+      ids = categories
+        .filter((c) =>
+          ['software-engineering', 'ai-automation', 'tech-startups', 'jobs-recruitment'].includes(
+            c.slug,
+          ),
+        )
         .map((c) => c.id);
-      setSelectedIds(ids);
     } else if (preset === 'macro') {
-      const ids = categories
-        .filter((c) => ['economy-inflation', 'banking-finance', 'forex-remittance', 'energy-fuel', 'imports-exports'].includes(c.slug))
+      ids = categories
+        .filter((c) =>
+          [
+            'economy-inflation',
+            'banking-finance',
+            'forex-remittance',
+            'energy-fuel',
+            'imports-exports',
+          ].includes(c.slug),
+        )
         .map((c) => c.id);
-      setSelectedIds(ids);
+    } else if (preset === 'sports') {
+      ids = categories
+        .filter((c) => ['sports'].includes(c.slug))
+        .map((c) => c.id);
     } else if (preset === 'all') {
-      setSelectedIds(categories.map((c) => c.id));
+      ids = categories.map((c) => c.id);
+    }
+
+    setSelectedIds(ids);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bir_selected_interests', JSON.stringify(ids));
     }
   };
 
   const handleSave = async () => {
     setIsSaving(true);
+    setSavedNotice(null);
+
+    // Save synchronously to localStorage first
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('bir_selected_interests', JSON.stringify(selectedIds));
+      const selectedCats = categories.filter((c) => selectedIds.includes(c.id));
+      const slugs = selectedCats.map((c) => c.slug);
+      localStorage.setItem('bir_selected_slugs', JSON.stringify(slugs));
+    }
+
     try {
       if (user) {
         await api.put('/users/me/interests', { categoryIds: selectedIds });
         await api.patch('/users/me/profile', { profession });
         await api.patch('/users/me/preferences', { analysisDepth: depth });
       }
-      router.push('/');
+      setSavedNotice('Calibration saved! Launching Radar...');
+      setTimeout(() => {
+        router.push('/');
+      }, 500);
     } catch (err) {
-      console.error('Failed to save preferences', err);
+      console.error('Failed to save preferences to server', err);
       router.push('/');
     } finally {
       setIsSaving(false);
@@ -87,9 +176,17 @@ export default function OnboardingPage() {
             Calibrate Your <span className="text-emerald-700">Bangladesh Intelligence Radar</span>
           </h1>
           <p className="text-sm text-slate-600 max-w-xl mx-auto">
-            Choose what you care about. Our AI synthesizes news from 10 national sources into clear answers for your profession and investments.
+            Choose what you care about. Our AI synthesizes news from 12 national sources into clear answers for your profession and investments.
           </p>
         </div>
+
+        {/* Feedback Alert */}
+        {savedNotice && (
+          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2 shadow-2xs animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-semibold">{savedNotice}</span>
+          </div>
+        )}
 
         {/* Quick Presets */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
@@ -98,6 +195,12 @@ export default function OnboardingPage() {
             <span>Quick focus profiles:</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => handleSelectPreset('sports')}
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 border border-emerald-300 transition-colors"
+            >
+              ⚽ Sports & Athletics
+            </button>
             <button
               onClick={() => handleSelectPreset('tech')}
               className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
@@ -114,12 +217,12 @@ export default function OnboardingPage() {
               onClick={() => handleSelectPreset('all')}
               className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
             >
-              🌐 Comprehensive (All 22)
+              🌐 Comprehensive (All {categories.length || 23})
             </button>
           </div>
         </div>
 
-        {/* 22 Interest Categories Grid */}
+        {/* Interest Categories Grid */}
         <div className="mb-10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">
@@ -143,15 +246,15 @@ export default function OnboardingPage() {
                     onClick={() => toggleCategory(cat.id)}
                     className={`cursor-pointer p-4 rounded-xl border transition-all select-none flex items-start justify-between gap-3 ${
                       isSelected
-                        ? 'bg-emerald-50/70 border-emerald-400 shadow-xs'
+                        ? 'bg-emerald-50/70 border-emerald-400 shadow-xs ring-1 ring-emerald-500/20'
                         : 'bg-white border-slate-200 hover:border-slate-300'
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <span className="text-2xl">{cat.icon}</span>
-                      <div className="flex flex-col">
-                        <span className="text-xs font-bold text-slate-900">{cat.nameEn}</span>
-                        <span className="text-xs text-slate-500 font-serif">{cat.nameBn}</span>
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="text-2xl shrink-0">{cat.icon || '📌'}</span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-bold text-slate-900 truncate">{cat.nameEn}</span>
+                        <span className="text-xs text-slate-500 font-serif truncate">{cat.nameBn}</span>
                       </div>
                     </div>
                     <div
@@ -189,6 +292,7 @@ export default function OnboardingPage() {
               <option value="Business Owner / Exporter">Business Owner / Exporter</option>
               <option value="Financial & Investment Analyst">Financial & Investment Analyst</option>
               <option value="Policy & Government Researcher">Policy & Government Researcher</option>
+              <option value="Sports Journalist / Analyst">Sports Journalist / Analyst</option>
               <option value="University Student">University Student / Job Seeker</option>
             </select>
           </div>
@@ -229,7 +333,7 @@ export default function OnboardingPage() {
             disabled={isSaving}
             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50"
           >
-            <span>{isSaving ? 'Calibrating...' : 'Launch Intelligence Radar'}</span>
+            <span>{isSaving ? 'Saving Calibration...' : 'Save & Launch Intelligence Radar'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
