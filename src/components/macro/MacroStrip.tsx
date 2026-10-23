@@ -31,6 +31,8 @@ export function MacroStrip() {
       try {
         const res = await api.get<{ data: DynamicIndicator[] }>('/indicators');
         if (isMounted && res.data && res.data.length > 0) {
+          console.log(res.data);
+          
           setIndicators(res.data);
         }
       } catch (err) {

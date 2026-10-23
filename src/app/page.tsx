@@ -564,36 +564,38 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Monitored Verification Sources (Dynamic from Backend API) */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Monitored Sources ({sources.length})</span>
-              </span>
-              <Link href="/admin/sources" className="text-xs text-emerald-700 hover:text-emerald-800 font-bold hover:underline">
-                View All
-              </Link>
-            </div>
-            <div className="space-y-2 text-xs">
-              {sources.slice(0, 6).map((src, idx) => (
-                <div
-                  key={src.id}
-                  className={`flex justify-between items-center py-1.5 ${
-                    idx !== 5 ? 'border-b border-slate-100' : ''
-                  }`}
-                >
-                  <div className="flex flex-col truncate pr-2">
-                    <span className="font-medium text-slate-800 truncate">{src.name}</span>
-                    <span className="text-[10px] text-slate-400 font-mono truncate">{src.domain}</span>
+          {/* Monitored Verification Sources (Admin Only) */}
+          {user?.role === 'ADMIN' && (
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>Monitored Sources ({sources.length})</span>
+                </span>
+                <Link href="/admin/sources" className="text-xs text-emerald-700 hover:text-emerald-800 font-bold hover:underline">
+                  View All
+                </Link>
+              </div>
+              <div className="space-y-2 text-xs">
+                {sources.slice(0, 6).map((src, idx) => (
+                  <div
+                    key={src.id}
+                    className={`flex justify-between items-center py-1.5 ${
+                      idx !== 5 ? 'border-b border-slate-100' : ''
+                    }`}
+                  >
+                    <div className="flex flex-col truncate pr-2">
+                      <span className="font-medium text-slate-800 truncate">{src.name}</span>
+                      <span className="text-[10px] text-slate-400 font-mono truncate">{src.domain}</span>
+                    </div>
+                    <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 shrink-0">
+                      {src.reliabilityRating}%
+                    </span>
                   </div>
-                  <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 shrink-0">
-                    {src.reliabilityRating}%
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </aside>
       </div>
     </div>

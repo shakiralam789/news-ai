@@ -304,8 +304,17 @@ export function Navbar({
                         <p className="font-bold text-slate-900 truncate">{user.name}</p>
                         <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
                         <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-700 font-mono">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Role: {user.role}</span>
+                          {user.role === 'ADMIN' ? (
+                            <>
+                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                              <span className="font-bold">Super Admin</span>
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>Verified Member</span>
+                            </>
+                          )}
                         </div>
                       </div>
                       <Link

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { api, NewsSource, Article } from '../../lib/api';
+import { useAuth } from '../../providers/auth-context';
 import {
   Radio,
   Sliders,
@@ -22,6 +23,7 @@ import {
   Globe,
   Compass,
   Users,
+  Lock,
 } from 'lucide-react';
 
 interface AdminInterestStat {
@@ -35,6 +37,7 @@ interface AdminInterestStat {
 }
 
 export default function AdminDashboardClient() {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [interests, setInterests] = useState<AdminInterestStat[]>([]);
   const [recentArticles, setRecentArticles] = useState<Article[]>([]);
@@ -67,8 +70,42 @@ export default function AdminDashboardClient() {
   };
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
+    if (!isAuthLoading && user?.role === 'ADMIN') {
+      loadDashboardData();
+    }
+  }, [user, isAuthLoading]);
+
+  // Auth Guard: Normal User or Unauthenticated User Access Denied
+  if (!isAuthLoading && (!user || user.role !== 'ADMIN')) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-center items-center px-4 py-12">
+        <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-black text-slate-900 mb-2">Administrator Access Required</h1>
+          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+            The Administration Dashboard, crawler controls, source monitoring, and user directories are strictly reserved for administrator accounts.
+          </p>
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/login"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2"
+            >
+              <span>Sign In with Admin Account</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+            >
+              Return to Public Radar
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleTriggerCrawl = async () => {
     setIsCrawling(true);

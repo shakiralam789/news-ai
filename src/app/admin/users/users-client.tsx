@@ -23,13 +23,14 @@ import {
   Calendar,
   Filter,
   Check,
-  X,
   ArrowRight,
   User as UserIcon,
+  Lock,
+  X,
 } from 'lucide-react';
 
 export default function AdminUsersClient() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, isLoading: isAuthLoading } = useAuth();
   const [users, setUsers] = useState<FullUser[]>([]);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,11 +62,45 @@ export default function AdminUsersClient() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchUsers();
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [searchQuery, roleFilter]);
+    if (!isAuthLoading && currentUser?.role === 'ADMIN') {
+      const timer = setTimeout(() => {
+        fetchUsers();
+      }, 250);
+      return () => clearTimeout(timer);
+    }
+  }, [searchQuery, roleFilter, currentUser, isAuthLoading]);
+
+  // Auth Guard: Not Logged In or Not Admin
+  if (!isAuthLoading && (!currentUser || currentUser.role !== 'ADMIN')) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-center items-center px-4 py-12">
+        <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h1 className="text-xl font-black text-slate-900 mb-2">Administrator Access Required</h1>
+          <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+            The User Directory and role assignment controls are strictly restricted to administrators.
+          </p>
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/login"
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2"
+            >
+              <span>Sign In with Admin Account</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+            >
+              Return to Public Radar
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleUpdateRole = async () => {
     if (!roleModalUser) return;
