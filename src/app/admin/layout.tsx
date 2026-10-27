@@ -20,6 +20,7 @@ import {
   Clock,
   Compass,
   Users,
+  TrendingUp,
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -107,10 +108,16 @@ export default function AdminLayout({
       badge: 'Live',
     },
     {
-      name: 'Interest Sectors',
+      name: 'Interest Sectors & Rules',
       href: '/admin/interests',
       icon: Sliders,
-      badge: '23',
+      badge: 'Dynamic',
+    },
+    {
+      name: 'Economic Indicators',
+      href: '/admin/indicators',
+      icon: TrendingUp,
+      badge: 'Macro',
     },
     {
       name: 'Users & Members',

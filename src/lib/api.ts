@@ -41,6 +41,25 @@ export interface InterestCategory {
   isActive: boolean;
 }
 
+export interface Indicator {
+  slug: string;
+  name: string;
+  nameBn?: string | null;
+  unit: string;
+  category: string;
+  source: string;
+  sourceUrl?: string;
+  methodology?: string | null;
+  currentValue: number;
+  displayValue: string;
+  previousValue?: number | null;
+  changeText: string;
+  isUp: boolean;
+  trend: 'good' | 'warning' | 'neutral';
+  referencePeriod: string;
+  note: string;
+}
+
 export interface NewsSource {
   id: string;
   name: string;
@@ -92,7 +111,9 @@ export interface Article {
     indicatorsToWatch: string[];
     sentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
     confidenceScore: number;
+    modelVersion?: string | null;
   };
+
   isAiRecommended?: boolean;
   matchedInterests?: string[];
   recommendationReason?: string;

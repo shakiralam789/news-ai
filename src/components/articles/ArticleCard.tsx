@@ -99,12 +99,17 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
               <span>{lang === 'en' ? t.category.nameEn : t.category.nameBn}</span>
             </span>
           ))}
-          {analysis?.confidenceScore && (
+          {analysis?.modelVersion?.includes('gemini') ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-[11px] font-mono font-bold ml-auto shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
+              <span>Gemini AI Intelligence</span>
+            </span>
+          ) : analysis?.confidenceScore ? (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-mono font-semibold ml-auto">
               <Sparkles className="w-3.5 h-3.5 text-sky-600" />
               <span>{analysis.confidenceScore}% AI Confidence</span>
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Article Image Banner */}
@@ -152,9 +157,14 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
         {analysis && (
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 mb-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 flex-wrap">
                 <Compass className="w-4 h-4 text-emerald-600" />
                 <span>6-Question Strategic Intelligence Dossier</span>
+                {analysis?.modelVersion?.includes('gemini') && (
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-mono font-medium lowercase">
+                    via {analysis.modelVersion}
+                  </span>
+                )}
               </span>
               <button
                 onClick={() => setIsExpanded(!isExpanded)}

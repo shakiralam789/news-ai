@@ -37,6 +37,8 @@ interface AdminInterestCategory {
   nameBn: string;
   description?: string | null;
   icon?: string | null;
+  keywords?: string[];
+  negativeKeywords?: string[];
   sortOrder: number;
   isActive: boolean;
   subscriberCount?: number;
@@ -51,6 +53,7 @@ export default function AdminInterestsPage() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isReclassifying, setIsReclassifying] = useState(false);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -60,6 +63,8 @@ export default function AdminInterestsPage() {
   const [formSlug, setFormSlug] = useState('');
   const [formIcon, setFormIcon] = useState('📌');
   const [formDescription, setFormDescription] = useState('');
+  const [formKeywords, setFormKeywords] = useState('');
+  const [formNegativeKeywords, setFormNegativeKeywords] = useState('');
   const [formSortOrder, setFormSortOrder] = useState<number>(24);
   const [formIsActive, setFormIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -90,6 +95,8 @@ export default function AdminInterestsPage() {
     setFormSlug('');
     setFormIcon('📌');
     setFormDescription('');
+    setFormKeywords('');
+    setFormNegativeKeywords('');
     setFormSortOrder(categories.length > 0 ? Math.max(...categories.map((c) => c.sortOrder)) + 1 : 1);
     setFormIsActive(true);
     setIsModalOpen(true);
@@ -102,6 +109,8 @@ export default function AdminInterestsPage() {
     setFormSlug(cat.slug);
     setFormIcon(cat.icon || '📌');
     setFormDescription(cat.description || '');
+    setFormKeywords(cat.keywords?.join(', ') || '');
+    setFormNegativeKeywords(cat.negativeKeywords?.join(', ') || '');
     setFormSortOrder(cat.sortOrder);
     setFormIsActive(cat.isActive);
     setIsModalOpen(true);
@@ -119,6 +128,27 @@ export default function AdminInterestsPage() {
     }
   };
 
+  const handleReclassify = async () => {
+    setIsReclassifying(true);
+    setError('');
+    setSuccessMsg('');
+    try {
+      const res = await api.post<{
+        success: boolean;
+        articlesProcessed: number;
+        activeRulesCount: number;
+      }>('/admin/interests/reclassify');
+      setSuccessMsg(
+        `⚡ Successfully reclassified ${res.articlesProcessed} live articles using ${res.activeRulesCount} dynamic topic rules!`,
+      );
+      await loadCategories();
+    } catch (err: any) {
+      setError(err.message || 'Failed to reclassify articles');
+    } finally {
+      setIsReclassifying(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formNameEn.trim()) {
@@ -130,6 +160,16 @@ export default function AdminInterestsPage() {
     setError('');
     setSuccessMsg('');
 
+    const keywordsArr = formKeywords
+      .split(/[,，\n]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const negativeKeywordsArr = formNegativeKeywords
+      .split(/[,，\n]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
     try {
       if (editingCategory) {
         await api.patch(`/admin/interests/${editingCategory.id}`, {
@@ -138,10 +178,12 @@ export default function AdminInterestsPage() {
           slug: formSlug || undefined,
           icon: formIcon,
           description: formDescription,
+          keywords: keywordsArr,
+          negativeKeywords: negativeKeywordsArr,
           sortOrder: Number(formSortOrder),
           isActive: formIsActive,
         });
-        setSuccessMsg(`✅ Interest sector "${formNameEn}" updated successfully!`);
+        setSuccessMsg(`✅ Interest sector "${formNameEn}" & dynamic topic rules updated!`);
       } else {
         await api.post('/admin/interests', {
           nameEn: formNameEn,
@@ -149,10 +191,12 @@ export default function AdminInterestsPage() {
           slug: formSlug || undefined,
           icon: formIcon,
           description: formDescription,
+          keywords: keywordsArr,
+          negativeKeywords: negativeKeywordsArr,
           sortOrder: Number(formSortOrder),
           isActive: formIsActive,
         });
-        setSuccessMsg(`🎉 Interest sector "${formNameEn}" created successfully!`);
+        setSuccessMsg(`🎉 Interest sector "${formNameEn}" created with active classification rules!`);
       }
       setIsModalOpen(false);
       await loadCategories();
@@ -225,7 +269,9 @@ export default function AdminInterestsPage() {
     (c) =>
       c.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (c.nameBn && c.nameBn.includes(searchQuery)),
+      (c.nameBn && c.nameBn.includes(searchQuery)) ||
+      (c.keywords && c.keywords.some((k) => k.toLowerCase().includes(searchQuery.toLowerCase()))) ||
+      (c.negativeKeywords && c.negativeKeywords.some((nk) => nk.toLowerCase().includes(searchQuery.toLowerCase()))),
   );
 
   const activeCount = categories.filter((c) => c.isActive).length;
@@ -248,6 +294,15 @@ export default function AdminInterestsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleReclassify}
+            disabled={isReclassifying}
+            className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition-all shadow-2xs"
+            title="Reclassify recent news articles using the latest dynamic topic rules from database"
+          >
+            <Zap className={`w-3.5 h-3.5 text-amber-500 ${isReclassifying ? 'animate-spin' : ''}`} />
+            <span>{isReclassifying ? 'Reclassifying Live Articles...' : 'Reclassify Live Articles'}</span>
+          </button>
           <button
             onClick={openCreateModal}
             className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm"
@@ -371,7 +426,8 @@ export default function AdminInterestsPage() {
                   <th className="py-3.5 px-4 w-12 text-center">Order</th>
                   <th className="py-3.5 px-4">Icon & Sector Name</th>
                   <th className="py-3.5 px-4">Bangla Name</th>
-                  <th className="py-3.5 px-4">Slug (Classification Key)</th>
+                  <th className="py-3.5 px-4">Slug</th>
+                  <th className="py-3.5 px-4 min-w-[280px]">Active Topic Classification Rules</th>
                   <th className="py-3.5 px-4 text-center">Articles</th>
                   <th className="py-3.5 px-4 text-center">Status</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
@@ -380,13 +436,13 @@ export default function AdminInterestsPage() {
               <tbody className="divide-y divide-slate-100 text-xs">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400 font-mono text-xs">
+                    <td colSpan={8} className="py-12 text-center text-slate-400 font-mono text-xs">
                       Loading interest sectors from database...
                     </td>
                   </tr>
                 ) : filteredCategories.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-500 text-xs">
+                    <td colSpan={8} className="py-12 text-center text-slate-500 text-xs">
                       No interest sectors matched your search.
                     </td>
                   </tr>
@@ -420,9 +476,56 @@ export default function AdminInterestsPage() {
                         {cat.nameBn || '—'}
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-600">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-bold">
                           {cat.slug}
                         </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col gap-1.5">
+                          {/* Positive keywords preview */}
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-[10px] font-mono text-emerald-800 font-bold uppercase">MATCH:</span>
+                            {cat.keywords && cat.keywords.length > 0 ? (
+                              <>
+                                {cat.keywords.slice(0, 4).map((kw, i) => (
+                                  <span
+                                    key={i}
+                                    className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 text-[10px] font-medium"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                                {cat.keywords.length > 4 && (
+                                  <span className="text-[10px] text-slate-500 font-mono">
+                                    +{cat.keywords.length - 4} more
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 italic">No positive keywords</span>
+                            )}
+                          </div>
+
+                          {/* Negative keywords preview */}
+                          {cat.negativeKeywords && cat.negativeKeywords.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-[10px] font-mono text-rose-700 font-bold uppercase">BLOCK:</span>
+                              {cat.negativeKeywords.slice(0, 3).map((neg, i) => (
+                                <span
+                                  key={i}
+                                  className="px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-medium"
+                                >
+                                  ⛔ {neg}
+                                </span>
+                              ))}
+                              {cat.negativeKeywords.length > 3 && (
+                                <span className="text-[10px] text-slate-500 font-mono">
+                                  +{cat.negativeKeywords.length - 3} more
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
@@ -447,7 +550,7 @@ export default function AdminInterestsPage() {
                           <button
                             onClick={() => openEditModal(cat)}
                             className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors"
-                            title="Edit Sector"
+                            title="Edit Sector & Rules"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -471,12 +574,17 @@ export default function AdminInterestsPage() {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="max-w-2xl w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-8">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                <span>{editingCategory ? 'Edit Interest Sector' : 'Add New Interest Sector'}</span>
-              </h3>
+              <div>
+                <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                  <span>{editingCategory ? `Edit Topic & Rules: ${editingCategory.nameEn}` : 'Add New Interest Sector & Topic Rule'}</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Dynamic rules automatically classify live Bangladesh news and filter feed topics
+                </p>
+              </div>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
@@ -485,7 +593,7 @@ export default function AdminInterestsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4 text-xs">
+            <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4 text-xs max-h-[80vh] overflow-y-auto">
               <div className="grid grid-cols-4 gap-3">
                 <div className="col-span-1">
                   <label className="block text-slate-700 font-bold mb-1">Icon / Emoji</label>
@@ -527,19 +635,19 @@ export default function AdminInterestsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">
-                    Slug (URL & AI Key)
+                    Slug (URL & AI Topic Key)
                   </label>
                   <input
                     type="text"
                     value={formSlug}
                     onChange={(e) => setFormSlug(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900 font-bold"
                     placeholder="e.g. sports"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Sort Order</label>
+                  <label className="block text-slate-700 font-bold mb-1">Display Sort Order</label>
                   <input
                     type="number"
                     value={formSortOrder}
@@ -548,6 +656,82 @@ export default function AdminInterestsPage() {
                     min={1}
                   />
                 </div>
+              </div>
+
+              {/* Dynamic Classification Positive Keywords */}
+              <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/80 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-slate-900 font-bold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>Dynamic Matching Keywords (English & Bangla)</span>
+                  </label>
+                  <span className="text-[10px] text-emerald-800 font-mono font-semibold">Comma-separated</span>
+                </div>
+                <textarea
+                  value={formKeywords}
+                  onChange={(e) => setFormKeywords(e.target.value)}
+                  rows={3}
+                  className="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl focus:outline-none focus:border-emerald-600 text-slate-900 font-mono text-[11px] leading-relaxed"
+                  placeholder="cricket, football, tournament, সাফ ফুটবল, টুর্নামেন্ট, ম্যাচ, গোলপোস্ট, গোলরক্ষক"
+                />
+                <p className="text-[10px] text-slate-500">
+                  When a crawled news article contains these keywords, it is dynamically classified into this topic.
+                </p>
+                {/* Keywords Chips Preview */}
+                {formKeywords.trim() && (
+                  <div className="flex flex-wrap gap-1 pt-1 max-h-24 overflow-y-auto">
+                    {formKeywords
+                      .split(/[,，\n]+/)
+                      .map((k) => k.trim())
+                      .filter(Boolean)
+                      .map((kw, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-medium"
+                        >
+                          {kw}
+                        </span>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic Negative / Blocked Keywords */}
+              <div className="p-3.5 rounded-xl bg-rose-50/50 border border-rose-200/80 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-slate-900 font-bold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-rose-500" />
+                    <span>Negative / Blocked Keywords (Exclusions)</span>
+                  </label>
+                  <span className="text-[10px] text-rose-800 font-mono font-semibold">Comma-separated</span>
+                </div>
+                <textarea
+                  value={formNegativeKeywords}
+                  onChange={(e) => setFormNegativeKeywords(e.target.value)}
+                  rows={2}
+                  className="w-full px-3 py-2 bg-white border border-rose-300 rounded-xl focus:outline-none focus:border-rose-600 text-slate-900 font-mono text-[11px] leading-relaxed"
+                  placeholder="গাজা, যুদ্ধবিরতি, গোলাবারুদ, আদালত, বিমান হামলা, নিহত, সংঘর্ষ, সমাবেশ"
+                />
+                <p className="text-[10px] text-slate-500">
+                  Disqualifies an article from this topic even if matching keywords are present. Prevents war/conflict news from falsely appearing in sports or other topics.
+                </p>
+                {/* Negative Chips Preview */}
+                {formNegativeKeywords.trim() && (
+                  <div className="flex flex-wrap gap-1 pt-1 max-h-20 overflow-y-auto">
+                    {formNegativeKeywords
+                      .split(/[,，\n]+/)
+                      .map((k) => k.trim())
+                      .filter(Boolean)
+                      .map((kw, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-rose-300 text-[10px] font-medium"
+                        >
+                          ⛔ {kw}
+                        </span>
+                      ))}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -570,7 +754,7 @@ export default function AdminInterestsPage() {
                   className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
                 <label htmlFor="modalIsActive" className="text-slate-800 font-semibold cursor-pointer select-none">
-                  Active (show in onboarding and filters)
+                  Active (show in radar topics filter and user onboarding)
                 </label>
               </div>
 
@@ -592,7 +776,7 @@ export default function AdminInterestsPage() {
                   ) : (
                     <Check className="w-3.5 h-3.5" />
                   )}
-                  <span>{editingCategory ? 'Update Sector' : 'Save Sector'}</span>
+                  <span>{editingCategory ? 'Update Sector & Rules' : 'Save Sector & Rules'}</span>
                 </button>
               </div>
             </form>

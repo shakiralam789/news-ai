@@ -212,8 +212,10 @@ export default function Home() {
                         : ['Official statistics release', 'Exchange rate fluctuations'],
                     sentiment: 'POSITIVE',
                     confidenceScore: 92,
+                    modelVersion: firstAnalysis.modelVersion,
                   }
                 : undefined,
+
             };
           });
 
