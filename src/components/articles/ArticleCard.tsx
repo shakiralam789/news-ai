@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   ShieldCheck,
   ChevronDown,
@@ -99,15 +100,10 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
               <span>{lang === 'en' ? t.category.nameEn : t.category.nameBn}</span>
             </span>
           ))}
-          {analysis?.modelVersion?.includes('gemini') ? (
+          {analysis?.confidenceScore ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-[11px] font-mono font-bold ml-auto shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-              <span>Gemini AI Intelligence</span>
-            </span>
-          ) : analysis?.confidenceScore ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-mono font-semibold ml-auto">
-              <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-              <span>{analysis.confidenceScore}% AI Confidence</span>
+              <span>AI Strategic Intelligence</span>
             </span>
           ) : null}
         </div>
@@ -115,15 +111,17 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
         {/* Article Image Banner */}
         {article.imageUrl && !imgError && (
           <div className="relative w-full aspect-[16/9] mb-4 rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-2xs group">
-            <img
-              src={article.imageUrl}
-              alt={article.title}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
-              onError={() => setImgError(true)}
-            />
+            <Link href={`/articles/${article.id}`} className="block w-full h-full">
+              <img
+                src={article.imageUrl}
+                alt={article.title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                onError={() => setImgError(true)}
+              />
+            </Link>
             {/* Publisher Editorial Photo attribution badge */}
-            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 opacity-90 group-hover:opacity-100 transition-opacity">
+            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
               <Camera className="w-3.5 h-3.5 text-emerald-400" />
               <span>{article.source.name} Editorial Cover Photo</span>
             </div>
@@ -142,10 +140,9 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
 
         {/* Headline */}
         <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 hover:text-emerald-700 transition-colors leading-snug mb-3">
-          <a href={article.canonicalUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2">
+          <Link href={`/articles/${article.id}`} className="flex items-start gap-2 group">
             <span>{lang === 'en' ? article.title : (article.titleBn || article.title)}</span>
-            <ExternalLink className="w-4 h-4 text-slate-400 shrink-0 mt-1 opacity-70 group-hover:opacity-100" />
-          </a>
+          </Link>
         </h2>
 
         {/* Executive Takeaway */}
@@ -160,9 +157,9 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 flex-wrap">
                 <Compass className="w-4 h-4 text-emerald-600" />
                 <span>6-Question Strategic Intelligence Dossier</span>
-                {analysis?.modelVersion?.includes('gemini') && (
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-mono font-medium lowercase">
-                    via {analysis.modelVersion}
+                {analysis?.confidenceScore && (
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-mono font-medium">
+                    {analysis.confidenceScore}% confidence
                   </span>
                 )}
               </span>
@@ -255,8 +252,16 @@ export function ArticleCard({ article, lang, onSave, isSaved = false }: ArticleC
         )}
 
         {/* Footer Actions: Bookmark, Share, Feedback */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs gap-2 flex-wrap">
           <div className="flex items-center gap-2">
+            <Link
+              href={`/articles/${article.id}`}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-2xs group"
+            >
+              <span>Full Report & Dossier</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+
             <button
               onClick={handleToggleSave}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-colors ${

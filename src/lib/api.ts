@@ -76,6 +76,13 @@ export interface NewsSource {
   lastFetchedAt?: string;
 }
 
+export interface ArticleEntity {
+  id?: string;
+  entityName: string;
+  entityType: string;
+  salience?: number;
+}
+
 export interface Article {
   id: string;
   title: string;
@@ -87,7 +94,7 @@ export interface Article {
   canonicalUrl: string;
   publishedAt: string;
   source: {
-    id: string;
+    id?: string;
     name: string;
     domain: string;
     reliabilityRating: number;
@@ -101,6 +108,7 @@ export interface Article {
       icon: string;
     };
   }[];
+  entities?: ArticleEntity[];
   analysis?: {
     id: string;
     whatHappened: string;

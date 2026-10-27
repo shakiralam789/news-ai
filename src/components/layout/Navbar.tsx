@@ -122,13 +122,7 @@ export function Navbar({
 
   const handleSelectArticle = (item: any) => {
     setShowQuickResults(false);
-    const q = item.title;
-    setSearchQuery(q);
-    if (onSearch) {
-      onSearch(q);
-    } else {
-      router.push(`/?search=${encodeURIComponent(q)}`);
-    }
+    router.push(`/articles/${item.id}`);
   };
 
   return (
