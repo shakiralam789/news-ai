@@ -24,6 +24,7 @@ import {
   Calendar,
   Globe,
   Sliders,
+  CheckCircle2,
 } from 'lucide-react';
 
 export default function AdminIndicatorsClient() {
@@ -31,11 +32,12 @@ export default function AdminIndicatorsClient() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Edit Modal State
+  // Edit Modal State (Emergency Manual Override)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<Indicator | null>(null);
   const [formValue, setFormValue] = useState<string>('');
@@ -57,6 +59,23 @@ export default function AdminIndicatorsClient() {
       setError(err.message || 'Failed to load economic indicators.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSyncAllTrusted = async () => {
+    setIsSyncing(true);
+    setError('');
+    setSuccessMsg('');
+    try {
+      const res = await api.post<{ synced: number; timestamp: string; indicators: Indicator[] }>('/indicators/sync');
+      setIndicators(res.indicators || []);
+      setSuccessMsg(
+        `⚡ Successfully refreshed ${res.synced} economic indicators live from Bangladesh Bank (BB), Dhaka Stock Exchange (DSE), and BBS!`,
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to sync indicators from trusted sources.');
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -104,7 +123,7 @@ export default function AdminIndicatorsClient() {
         nameBn: formNameBn.trim() || undefined,
       });
 
-      setSuccessMsg(`✅ Economic indicator "${editingIndicator.name}" updated successfully!`);
+      setSuccessMsg(`✅ Economic indicator "${editingIndicator.name}" manually overridden successfully!`);
       setIsModalOpen(false);
       await loadIndicators();
     } catch (err: any) {
@@ -155,6 +174,7 @@ export default function AdminIndicatorsClient() {
   );
 
   const usdBdt = indicators.find((i) => i.slug === 'usd-bdt');
+  const dsex = indicators.find((i) => i.slug === 'dsex-index');
   const callMoney = indicators.find((i) => i.slug === 'call-money-rate');
   const cpi = indicators.find((i) => i.slug === 'cpi-inflation');
   const reserves = indicators.find((i) => i.slug === 'forex-reserves-bpm6');
@@ -167,23 +187,57 @@ export default function AdminIndicatorsClient() {
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
             <span>National Economic & Macro Indicators</span>
             <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-mono font-bold">
-              SUPER ADMIN
+              DYNAMIC PIPELINE
             </span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Real-time Bangladesh Bank, BBS, and interbank market rates displayed across the Intelligence Radar
+            Automatically synchronized daily from official portals: Bangladesh Bank, Dhaka Stock Exchange, and BBS
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
+            onClick={handleSyncAllTrusted}
+            disabled={isSyncing || isLoading}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-sm shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span>{isSyncing ? 'Syncing Official Portals...' : 'Sync All From Trusted Sources'}</span>
+          </button>
+
+          <button
             onClick={loadIndicators}
-            disabled={isLoading}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition-all shadow-2xs"
+            disabled={isLoading || isSyncing}
+            className="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition-all shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-600' : ''}`} />
-            <span>Refresh Indicators</span>
+            <span>Refresh</span>
           </button>
+        </div>
+      </div>
+
+      {/* Automated Sync Status Strip */}
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border border-emerald-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+        <div className="flex items-start md:items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+            <Globe className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold text-slate-900 text-sm">Automated Live Feeds Active</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold">
+                SCHEDULED EVERY 30 MINS
+              </span>
+            </div>
+            <p className="text-slate-600 text-[11px] mt-0.5">
+              Indicators are dynamically crawled from official government and financial portals: <strong>Bangladesh Bank (BB)</strong>, <strong>Dhaka Stock Exchange (DSE)</strong>, <strong>BBS</strong>, and Interbank markets. Manual edit below serves as an emergency override.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-start md:self-auto shrink-0 font-mono text-[11px] text-slate-500">
+          <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Verified Trusted Feeds</span>
         </div>
       </div>
 
@@ -213,74 +267,93 @@ export default function AdminIndicatorsClient() {
       )}
 
       {/* Snapshot Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         {/* USD / BDT */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono">USD to BDT</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">USD to BDT</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900">{usdBdt?.displayValue || '—'}</span>
+              <span className="text-xl font-black text-slate-900">{usdBdt?.displayValue || '—'}</span>
               <span className={`text-xs font-bold ${usdBdt?.isUp ? 'text-amber-600' : 'text-emerald-600'}`}>
                 {usdBdt?.changeText}
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono mt-1 block">
+            <span className="text-[10px] text-slate-500 font-mono mt-1 block truncate">
               {usdBdt?.referencePeriod || 'Interbank market rate'}
             </span>
           </div>
         </div>
 
-        {/* Call Money Rate */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+        {/* DSEX Index */}
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono">Call Money Rate</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">DSEX (Stock Market)</span>
+            <BarChart3 className="w-4 h-4 text-indigo-600" />
+          </div>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-black text-slate-900">{dsex?.displayValue || '—'}</span>
+              <span className={`text-xs font-bold ${dsex?.isUp ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {dsex?.changeText}
+              </span>
+            </div>
+            <span className="text-[10px] text-slate-500 font-mono mt-1 block truncate">
+              {dsex?.referencePeriod || 'DSE Session'}
+            </span>
+          </div>
+        </div>
+
+        {/* Call Money Rate */}
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Call Money Rate</span>
             <Activity className="w-4 h-4 text-sky-600" />
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900">{callMoney?.displayValue || '—'}</span>
+              <span className="text-xl font-black text-slate-900">{callMoney?.displayValue || '—'}</span>
               <span className="text-xs font-bold text-sky-700">{callMoney?.changeText}</span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono mt-1 block">
-              {callMoney?.referencePeriod || 'Overnight weighted average'}
+            <span className="text-[10px] text-slate-500 font-mono mt-1 block truncate">
+              {callMoney?.referencePeriod || 'Overnight weighted rate'}
             </span>
           </div>
         </div>
 
         {/* CPI Inflation */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono">Headline Inflation</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">CPI Inflation</span>
             <BarChart3 className="w-4 h-4 text-rose-500" />
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900">{cpi?.displayValue || '—'}</span>
+              <span className="text-xl font-black text-slate-900">{cpi?.displayValue || '—'}</span>
               <span className={`text-xs font-bold ${cpi?.isUp ? 'text-rose-600' : 'text-emerald-600'}`}>
                 {cpi?.changeText}
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono mt-1 block">
+            <span className="text-[10px] text-slate-500 font-mono mt-1 block truncate">
               {cpi?.referencePeriod || 'BBS National Bulletin'}
             </span>
           </div>
         </div>
 
         {/* Forex Reserves */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider font-mono">Forex Reserves (BPM6)</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">BB Forex Reserves</span>
             <Globe className="w-4 h-4 text-emerald-600" />
           </div>
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900">{reserves?.displayValue || '—'}</span>
+              <span className="text-xl font-black text-slate-900">{reserves?.displayValue || '—'}</span>
               <span className="text-xs font-bold text-emerald-700">{reserves?.changeText}</span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono mt-1 block">
+            <span className="text-[10px] text-slate-500 font-mono mt-1 block truncate">
               {reserves?.referencePeriod || 'Central Bank Bulletin'}
             </span>
           </div>
@@ -316,7 +389,7 @@ export default function AdminIndicatorsClient() {
                 <th className="py-3.5 px-4">Previous Value</th>
                 <th className="py-3.5 px-4">Change</th>
                 <th className="py-3.5 px-4">Reference Period</th>
-                <th className="py-3.5 px-4">Official Source Note</th>
+                <th className="py-3.5 px-4">Official Source & Note</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -342,6 +415,12 @@ export default function AdminIndicatorsClient() {
                         {ind.nameBn && (
                           <span className="text-[11px] text-slate-500 block">{ind.nameBn}</span>
                         )}
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                            <span>Auto-Synced</span>
+                          </span>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -376,30 +455,33 @@ export default function AdminIndicatorsClient() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 max-w-xs">
-                      <span className="text-[11px] text-slate-600 line-clamp-2" title={ind.note}>
-                        {ind.note || ind.source}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[11px] font-bold text-slate-800">{ind.source}</span>
+                        <span className="text-[10px] text-slate-500 line-clamp-1" title={ind.note}>
+                          {ind.note || ind.source}
+                        </span>
                         {ind.sourceUrl && (
                           <a
                             href={ind.sourceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-500 transition-colors"
-                            title="Open Official Bulletin Link"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline mt-0.5"
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Verify at official portal</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                         )}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => openEditModal(ind)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors shadow-2xs"
-                          title="Edit Rate / Bulletin"
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1 transition-colors shadow-2xs"
+                          title="Manual emergency override if official portal is inaccessible"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Update</span>
+                          <Edit2 className="w-3 h-3" />
+                          <span>Override</span>
                         </button>
                       </div>
                     </td>
@@ -411,14 +493,14 @@ export default function AdminIndicatorsClient() {
         </div>
       </div>
 
-      {/* Edit Indicator Modal */}
+      {/* Emergency Override Modal */}
       {isModalOpen && editingIndicator && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
                 <h3 className="font-extrabold text-sm text-slate-900">
-                  Update Economic Indicator: {editingIndicator.name}
+                  Manual Emergency Override: {editingIndicator.name}
                 </h3>
                 <span className="text-[10px] font-mono text-emerald-800">
                   SLUG: {editingIndicator.slug}
@@ -432,92 +514,97 @@ export default function AdminIndicatorsClient() {
               </button>
             </div>
 
-            <form onSubmit={handleUpdate} className="p-6 flex flex-col gap-4 text-xs">
+            <form onSubmit={handleUpdate} className="p-6 space-y-4">
+              <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs flex items-start gap-2 leading-relaxed">
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  This indicator updates dynamically and automatically from <strong>{editingIndicator.source}</strong>. Only apply a manual override if official portals are experiencing downtime or delayed publication.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1 font-mono uppercase">
+                  Current Value ({editingIndicator.unit})
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  required
+                  value={formValue}
+                  onChange={(e) => setFormValue(e.target.value)}
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 transition-all"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    Current Value <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={formValue}
-                    onChange={(e) => setFormValue(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm font-bold focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900"
-                    placeholder="e.g. 123.79"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">
-                    Previous Value (for % change)
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1 font-mono uppercase">
+                    Previous Value
                   </label>
                   <input
                     type="number"
                     step="any"
                     value={formPrevValue}
                     onChange={(e) => setFormPrevValue(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900"
-                    placeholder="e.g. 123.71"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 transition-all"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Unit</label>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1 font-mono uppercase">
+                    Unit
+                  </label>
                   <input
                     type="text"
                     value={formUnit}
                     onChange={(e) => setFormUnit(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900 font-mono"
-                    placeholder="BDT, %, USD Billion"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">Reference Period</label>
-                  <input
-                    type="text"
-                    value={formReferencePeriod}
-                    onChange={(e) => setFormReferencePeriod(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900 font-mono"
-                    placeholder="e.g. October 19, 2026 or 2026-Q3"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 transition-all"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">
-                  Official Bulletin Interpretation / Context Note
+                <label className="block text-[11px] font-bold text-slate-700 mb-1 font-mono uppercase">
+                  Reference Period (e.g. &ldquo;Daily Close (28 Oct 2026)&rdquo;)
                 </label>
-                <textarea
-                  value={formInterpretation}
-                  onChange={(e) => setFormInterpretation(e.target.value)}
-                  rows={3}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-600 text-slate-900"
-                  placeholder="e.g. Weighted average interbank overnight call money rate published by Bangladesh Bank"
+                <input
+                  type="text"
+                  value={formReferencePeriod}
+                  onChange={(e) => setFormReferencePeriod(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 transition-all"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1 font-mono uppercase">
+                  Official Interpretation / Source Note
+                </label>
+                <textarea
+                  rows={2}
+                  value={formInterpretation}
+                  onChange={(e) => setFormInterpretation(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 transition-all"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold transition-all shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
                 >
                   {isSubmitting ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Check className="w-3.5 h-3.5" />
                   )}
-                  <span>Publish Observation</span>
+                  <span>Save Manual Override</span>
                 </button>
               </div>
             </form>

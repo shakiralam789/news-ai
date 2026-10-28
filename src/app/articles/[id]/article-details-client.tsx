@@ -513,15 +513,19 @@ export default function ArticleDetailsClient({ articleId }: ArticleDetailsProps)
               Full Media Dispatch & Report
             </h3>
 
-            <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-4">
+            <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
               {article.content ? (
-                article.content.split('\n\n').map((paragraph, idx) => (
-                  <p key={idx} className="leading-relaxed">
-                    {paragraph.trim()}
-                  </p>
-                ))
+                article.content
+                  .split(/\n\s*\n/)
+                  .map((p) => p.trim())
+                  .filter((p) => p.length > 0)
+                  .map((paragraph, idx) => (
+                    <p key={idx} className="leading-relaxed text-slate-800 font-normal">
+                      {paragraph}
+                    </p>
+                  ))
               ) : (
-                <p className="leading-relaxed">{article.summary}</p>
+                <p className="leading-relaxed text-slate-800 font-normal">{article.summary}</p>
               )}
             </div>
           </section>

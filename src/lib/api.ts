@@ -58,6 +58,8 @@ export interface Indicator {
   trend: 'good' | 'warning' | 'neutral';
   referencePeriod: string;
   note: string;
+  isAutomated?: boolean;
+  lastSyncedAt?: string;
 }
 
 export interface NewsSource {
