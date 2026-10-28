@@ -514,19 +514,55 @@ export default function ArticleDetailsClient({ articleId }: ArticleDetailsProps)
             </h3>
 
             <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
-              {article.content ? (
-                article.content
+              {(() => {
+                const rawParagraphs = (article.content || article.summary || '')
                   .split(/\n\s*\n/)
                   .map((p) => p.trim())
-                  .filter((p) => p.length > 0)
-                  .map((paragraph, idx) => (
-                    <p key={idx} className="leading-relaxed text-slate-800 font-normal">
-                      {paragraph}
-                    </p>
-                  ))
-              ) : (
-                <p className="leading-relaxed text-slate-800 font-normal">{article.summary}</p>
-              )}
+                  .filter((p) => {
+                    if (!p || p.length < 20) return false;
+                    // Filter out raw JSON-LD or schema markup
+                    if (
+                      p.startsWith('{') ||
+                      p.includes('@context') ||
+                      p.includes('schema.org') ||
+                      p.includes('"@type"') ||
+                      p.includes('itemListElement')
+                    ) {
+                      return false;
+                    }
+                    // Filter out publisher boilerplate & footers
+                    if (
+                      p.includes('গুগল পছন্দে যুক্ত করুন') ||
+                      p.includes('আরও পড়ুন') ||
+                      p.includes('এই মুহূর্তে পাঠকপ্রিয়') ||
+                      p.includes('পরবর্তী সংবাদ প্রস্তুত হচ্ছে') ||
+                      p.includes('ইমপ্রেস টেলিফিল্ম') ||
+                      p.includes('সর্বস্বত্ব সংরক্ষিত') ||
+                      p.includes('লাইভ টিভি') ||
+                      p.includes('খুঁজুন অনুসরণ করুন') ||
+                      p.includes('রেডিও ভূমি') ||
+                      p.includes('আইস্ক্রিন') ||
+                      p.includes('channeli.tv') ||
+                      p.includes('channelionline') ||
+                      (p.includes('রাজনীতি') && p.includes('অর্থনীতি') && p.includes('খেলা')) ||
+                      p.includes('All rights reserved') ||
+                      p.includes('developed by')
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  });
+
+                if (rawParagraphs.length === 0 && article.summary) {
+                  return <p className="leading-relaxed text-slate-800 font-normal">{article.summary}</p>;
+                }
+
+                return rawParagraphs.map((paragraph, idx) => (
+                  <p key={idx} className="leading-relaxed text-slate-800 font-normal">
+                    {paragraph}
+                  </p>
+                ));
+              })()}
             </div>
           </section>
 
