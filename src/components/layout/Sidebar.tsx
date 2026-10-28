@@ -235,37 +235,6 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
         </div>
       </div>
 
-      {/* 3. Analysis & Predictions */}
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
-          {lang === 'en' ? 'Analysis & Predictions' : 'বিশ্লেষণ ও পূর্বাভাস'}
-        </h3>
-        <div className="flex flex-col gap-1">
-          <Link
-            href="/#future"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
-          >
-            <div className="flex items-center gap-2.5">
-              <Network className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-              <span>{lang === 'en' ? 'Future Prediction Radar' : 'ভবিষ্যতের পূর্বাভাস রাডার'}</span>
-            </div>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200">
-              NEW
-            </span>
-          </Link>
-
-          <Link
-            href="/#reports"
-            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
-          >
-            <div className="flex items-center gap-2.5">
-              <FileText className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-              <span>{lang === 'en' ? 'Daily Intelligence Brief' : 'দৈনিক গোয়েন্দা ব্রিফ'}</span>
-            </div>
-          </Link>
-        </div>
-      </div>
-
       {/* 3. Verification & Governance (Admin Only) */}
       {user?.role === 'ADMIN' && (
         <div className="flex flex-col gap-1.5">
