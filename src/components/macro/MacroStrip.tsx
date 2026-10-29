@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Activity, Percent, Fuel, BarChart3, ExternalLink } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useLanguage } from '../../providers/language-context';
 
 interface DynamicIndicator {
   slug: string;
@@ -22,6 +23,7 @@ interface DynamicIndicator {
 }
 
 export function MacroStrip() {
+  const { lang, t } = useLanguage();
   const [indicators, setIndicators] = useState<DynamicIndicator[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -31,8 +33,6 @@ export function MacroStrip() {
       try {
         const res = await api.get<{ data: DynamicIndicator[] }>('/indicators');
         if (isMounted && res.data && res.data.length > 0) {
-          console.log(res.data);
-          
           setIndicators(res.data);
         }
       } catch (err) {
@@ -73,7 +73,7 @@ export function MacroStrip() {
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
           </span>
           <span className="font-bold tracking-wider uppercase text-[11px] text-slate-800 font-mono">
-            DYNAMIC MACRO RADAR
+            {t('macroRadar')}
           </span>
         </div>
 
@@ -87,13 +87,14 @@ export function MacroStrip() {
           ) : (
             indicators.map((item) => {
               const Icon = getIcon(item.category);
+              const displayName = lang === 'bn' && item.nameBn ? item.nameBn : item.name;
               return (
                 <a
                   key={item.slug}
                   href={item.sourceUrl || 'https://www.bb.org.bd/'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title={`Official Source: ${item.source} (${item.referencePeriod}) - Click to inspect official bulletin`}
+                  title={`${t('officialSource')}: ${item.source} (${item.referencePeriod}) - ${t('inspectBulletin')}`}
                   className="flex items-center gap-2 group cursor-pointer hover:bg-slate-50 p-1.5 rounded-lg border border-transparent hover:border-slate-200 transition-all"
                 >
                   <div className="p-1.5 rounded-md bg-slate-100 text-slate-600 group-hover:bg-slate-200 group-hover:text-emerald-700 transition-colors">
@@ -102,7 +103,7 @@ export function MacroStrip() {
                   <div className="flex flex-col">
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-500 text-[11px] font-medium group-hover:text-slate-900 transition-colors flex items-center gap-1">
-                        <span>{item.name}</span>
+                        <span>{displayName}</span>
                         <ExternalLink className="w-2.5 h-2.5 text-slate-400 group-hover:text-emerald-600 opacity-60" />
                       </span>
                       <span className="font-bold text-slate-900 font-mono text-xs">{item.displayValue}</span>

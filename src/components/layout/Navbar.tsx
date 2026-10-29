@@ -18,20 +18,26 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-context';
 import { api } from '../../lib/api';
+import { useLanguage } from '../../providers/language-context';
 
 export function Navbar({
-  lang,
-  onToggleLang,
+  lang: propLang,
+  onToggleLang: propOnToggleLang,
   searchQuery: externalSearchQuery,
   onSearch,
+  onSelectArticle,
 }: {
-  lang: 'en' | 'bn';
-  onToggleLang: () => void;
+  lang?: 'en' | 'bn';
+  onToggleLang?: () => void;
   searchQuery?: string;
   onSearch?: (query: string) => void;
+  onSelectArticle?: (item: any) => void;
 }) {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { lang: globalLang, toggleLang: globalToggleLang, t } = useLanguage();
+  const lang = propLang || globalLang;
+  const onToggleLang = propOnToggleLang || globalToggleLang;
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery || '');
   const [quickResults, setQuickResults] = useState<any[]>([]);
@@ -122,7 +128,11 @@ export function Navbar({
 
   const handleSelectArticle = (item: any) => {
     setShowQuickResults(false);
-    router.push(`/articles/${item.id}`);
+    if (onSelectArticle) {
+      onSelectArticle(item);
+    } else {
+      router.push(`/?article=${item.id}`);
+    }
   };
 
   return (
@@ -137,10 +147,14 @@ export function Navbar({
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-base tracking-tight text-slate-900 flex items-center gap-1.5">
-                  BANGLADESH <span className="text-emerald-700">RADAR</span>
+                  {lang === 'bn' ? (
+                    <>বাংলাদেশ <span className="text-emerald-700">রাডার</span></>
+                  ) : (
+                    <>BANGLADESH <span className="text-emerald-700">RADAR</span></>
+                  )}
                 </span>
                 <span className="text-[10px] text-slate-500 font-mono tracking-wider uppercase -mt-0.5">
-                  Intelligence & Prediction Platform
+                  {t('brandSubtitle')}
                 </span>
               </div>
             </Link>
@@ -148,7 +162,7 @@ export function Navbar({
             {/* Live API & Ingestion Health Badge */}
             <div className="hidden xl:flex items-center gap-2 ml-4 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-mono">
               <span className="w-2 h-2 rounded-full bg-emerald-600 radar-live-dot" />
-              <span>LIVE API • 10 SOURCES MONITORED</span>
+              <span>{t('liveApi')}</span>
             </div>
           </div>
 
@@ -196,11 +210,11 @@ export function Navbar({
             {showQuickResults && searchQuery.trim().length >= 2 && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
-                  <span className="font-bold text-slate-700">Live Matching Reports</span>
+                  <span className="font-bold text-slate-700">{t('liveMatchingReports')}</span>
                   {isSearching ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
                   ) : (
-                    <span>{quickResults.length} found</span>
+                    <span>{quickResults.length} {lang === 'bn' ? 'টি পাওয়া গেছে' : 'found'}</span>
                   )}
                 </div>
 
@@ -215,10 +229,10 @@ export function Navbar({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 truncate">
-                            {item.source?.name || 'Verified Source'}
+                            {item.source?.name || (lang === 'bn' ? 'যাচাইকৃত উৎস' : 'Verified Source')}
                           </span>
                           <span className="text-[10px] text-slate-400 font-mono">
-                            {new Date(item.publishedAt || item.createdAt).toLocaleDateString()}
+                            {new Date(item.publishedAt || item.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US')}
                           </span>
                         </div>
                         <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 line-clamp-1">
@@ -228,7 +242,7 @@ export function Navbar({
                     ))
                   ) : !isSearching ? (
                     <div className="px-4 py-4 text-center text-xs text-slate-500">
-                      No matching news found for &ldquo;{searchQuery}&rdquo;
+                      {lang === 'bn' ? `"${searchQuery}" এর জন্য কোনো ফলাফল মেলেনি` : `No matching news found for "${searchQuery}"`}
                     </div>
                   ) : null}
                 </div>
@@ -238,7 +252,7 @@ export function Navbar({
                   onClick={() => handleSubmit()}
                   className="w-full px-3.5 py-2 bg-slate-50 hover:bg-emerald-600 hover:text-white transition-colors text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 border-t border-slate-200 cursor-pointer"
                 >
-                  <span>Press Enter to view all results for &ldquo;{searchQuery}&rdquo;</span>
+                  <span>{t('pressEnterToView')} &ldquo;{searchQuery}&rdquo;</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -265,14 +279,14 @@ export function Navbar({
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-semibold hover:bg-emerald-100 transition-colors"
                 >
                   <span className="text-xs">⚡</span>
-                  <span>Interests</span>
+                  <span>{t('interests')}</span>
                 </Link>
                 <Link
                   href="/admin/sources"
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition-colors"
                 >
                   <Shield className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Sources</span>
+                  <span>{t('sources')}</span>
                 </Link>
               </div>
             )}
@@ -301,12 +315,12 @@ export function Navbar({
                           {user.role === 'ADMIN' ? (
                             <>
                               <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                              <span className="font-bold">Super Admin</span>
+                              <span className="font-bold">{t('superAdmin')}</span>
                             </>
                           ) : (
                             <>
                               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                              <span>Verified Member</span>
+                              <span>{t('verifiedMember')}</span>
                             </>
                           )}
                         </div>
@@ -317,7 +331,7 @@ export function Navbar({
                         className="flex items-center gap-2 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors font-medium"
                       >
                         <Bookmark className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />
-                        <span>Saved Articles</span>
+                        <span>{t('savedDossiers')}</span>
                       </Link>
                       <Link
                         href="/profile"
@@ -325,7 +339,7 @@ export function Navbar({
                         className="flex items-center gap-2 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors font-medium"
                       >
                         <User className="w-3.5 h-3.5 text-slate-500" />
-                        <span>My Profile Dossier</span>
+                        <span>{t('myProfileDossier')}</span>
                       </Link>
                       <Link
                         href="/onboarding"
@@ -333,13 +347,13 @@ export function Navbar({
                         className="flex items-center gap-2 px-3.5 py-2 text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
                       >
                         <Settings className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Calibrate Interest Radar</span>
+                        <span>{t('calibrateInterest')}</span>
                       </Link>
 
                       {user.role === 'ADMIN' && (
                         <>
                           <div className="px-3.5 py-1 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider border-t border-slate-100 mt-1">
-                            Admin Management
+                            {t('adminManagement')}
                           </div>
                           <Link
                             href="/admin"
@@ -347,7 +361,7 @@ export function Navbar({
                             className="flex items-center gap-2 px-3.5 py-1.5 text-slate-700 hover:bg-slate-50 transition-colors font-medium text-xs"
                           >
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Admin Dashboard</span>
+                            <span>{t('adminDashboard')}</span>
                           </Link>
                           <Link
                             href="/admin/users"
@@ -355,7 +369,7 @@ export function Navbar({
                             className="flex items-center gap-2 px-3.5 py-1.5 text-purple-800 hover:bg-purple-50 transition-colors font-medium text-xs"
                           >
                             <span className="text-xs">👥</span>
-                            <span>Users & Member Directory</span>
+                            <span>{t('usersDirectory')}</span>
                           </Link>
                           <Link
                             href="/admin/interests"
@@ -363,7 +377,7 @@ export function Navbar({
                             className="flex items-center gap-2 px-3.5 py-1.5 text-emerald-800 hover:bg-emerald-50 transition-colors font-medium text-xs"
                           >
                             <span className="text-xs">⚡</span>
-                            <span>Manage Interest Sectors</span>
+                            <span>{t('manageInterests')}</span>
                           </Link>
                           <Link
                             href="/admin/sources"
@@ -371,7 +385,7 @@ export function Navbar({
                             className="flex items-center gap-2 px-3.5 py-1.5 text-amber-800 hover:bg-amber-50 transition-colors font-medium text-xs"
                           >
                             <Shield className="w-3.5 h-3.5 text-amber-700" />
-                            <span>News Sources & Health</span>
+                            <span>{t('newsSourcesHealth')}</span>
                           </Link>
                         </>
                       )}
@@ -383,7 +397,7 @@ export function Navbar({
                         className="w-full flex items-center gap-2 px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition-colors text-left font-medium border-t border-slate-100 mt-1"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out</span>
+                        <span>{t('signOut')}</span>
                       </button>
                     </div>
                   )}
@@ -395,13 +409,13 @@ export function Navbar({
                   href="/login"
                   className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900 font-semibold transition-colors"
                 >
-                  Sign In
+                  {t('signIn')}
                 </Link>
                 <Link
                   href="/register"
                   className="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm shadow-emerald-600/20"
                 >
-                  Get Intelligence
+                  {t('getIntelligence')}
                 </Link>
               </div>
             )}

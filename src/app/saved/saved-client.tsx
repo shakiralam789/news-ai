@@ -19,6 +19,7 @@ import {
 import { Navbar } from '../../components/layout/Navbar';
 import { Sidebar } from '../../components/layout/Sidebar';
 import { ArticleCard } from '../../components/articles/ArticleCard';
+import { ArticleModal } from '../../components/articles/ArticleModal';
 import { api, Article } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
 
@@ -31,6 +32,18 @@ export default function SavedArticlesClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [modalArticleId, setModalArticleId] = useState<string | null>(null);
+  const [modalInitialArticle, setModalInitialArticle] = useState<Article | null>(null);
+
+  const openArticleModal = (art: Article) => {
+    setModalArticleId(art.id);
+    setModalInitialArticle(art);
+  };
+
+  const closeArticleModal = () => {
+    setModalArticleId(null);
+    setModalInitialArticle(null);
+  };
 
   const fetchSavedNews = async () => {
     if (!user) return;
@@ -323,6 +336,7 @@ export default function SavedArticlesClient() {
                         lang={lang}
                         isSaved={savedArticleIds.includes(article.id)}
                         onSave={handleToggleSave}
+                        onOpenModal={(art) => openArticleModal(art)}
                       />
                     ))}
                   </div>
@@ -373,6 +387,16 @@ export default function SavedArticlesClient() {
           </aside>
         </div>
       </div>
+
+      {/* In-Page Article Details Modal */}
+      <ArticleModal
+        articleId={modalArticleId}
+        isOpen={!!modalArticleId}
+        onClose={closeArticleModal}
+        initialArticle={modalInitialArticle}
+        isSaved={modalArticleId ? savedArticleIds.includes(modalArticleId) : false}
+        onToggleSave={handleToggleSave}
+      />
     </div>
   );
 }

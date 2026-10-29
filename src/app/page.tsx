@@ -6,7 +6,9 @@ import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
 import { MacroStrip } from '../components/macro/MacroStrip';
 import { ArticleCard } from '../components/articles/ArticleCard';
+import { ArticleModal } from '../components/articles/ArticleModal';
 import { useAuth } from '../providers/auth-context';
+import { useLanguage } from '../providers/language-context';
 import { api, Article, NewsSource } from '../lib/api';
 import {
   Compass,
@@ -25,7 +27,7 @@ import {
 
 export default function Home() {
   const { user } = useAuth();
-  const [lang, setLang] = useState<'en' | 'bn'>('en');
+  const { lang, toggleLang, t } = useLanguage();
   const [activeFilter, setActiveFilterState] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -58,6 +60,51 @@ export default function Home() {
     return '';
   });
 
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [sources, setSources] = useState<NewsSource[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Modal State for In-Feed Article Inspection
+  const [modalArticleId, setModalArticleId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('article') || null;
+    }
+    return null;
+  });
+  const [modalInitialArticle, setModalInitialArticle] = useState<Article | null>(null);
+
+  const openArticleModal = (art: Article | string) => {
+    if (typeof art === 'string') {
+      setModalArticleId(art);
+      const found = articles.find((a) => a.id === art) || null;
+      setModalInitialArticle(found);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('article', art);
+        window.history.pushState({}, '', url.toString());
+      }
+    } else {
+      setModalArticleId(art.id);
+      setModalInitialArticle(art);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('article', art.id);
+        window.history.pushState({}, '', url.toString());
+      }
+    }
+  };
+
+  const closeArticleModal = () => {
+    setModalArticleId(null);
+    setModalInitialArticle(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('article');
+      window.history.pushState({}, '', url.toString());
+    }
+  };
+
   const handleSearch = (q: string) => {
     setSearchQueryState(q);
     if (typeof window !== 'undefined') {
@@ -80,14 +127,17 @@ export default function Home() {
       setSearchQueryState(q);
       const topic = params.get('topic') || params.get('filter') || 'all';
       setActiveFilterState(topic);
+      const articleParam = params.get('article');
+      setModalArticleId(articleParam);
+      if (articleParam) {
+        setModalInitialArticle(articles.find((a) => a.id === articleParam) || null);
+      } else {
+        setModalInitialArticle(null);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [sources, setSources] = useState<NewsSource[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  }, [articles]);
 
   const [userInterests, setUserInterests] = useState<string[]>([]);
   const [savedArticleIds, setSavedArticleIds] = useState<string[]>([]);
@@ -254,17 +304,15 @@ export default function Home() {
 
       {/* Main Navbar with Interactive Search */}
       <Navbar
-        lang={lang}
-        onToggleLang={() => setLang(lang === 'en' ? 'bn' : 'en')}
         searchQuery={searchQuery}
         onSearch={handleSearch}
+        onSelectArticle={(item) => openArticleModal(item)}
       />
 
       {/* Body Container */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-1 gap-6 items-start">
         {/* Left Filter Sidebar */}
         <Sidebar
-          lang={lang}
           activeFilter={activeFilter}
           onSelectFilter={(slug) => {
             setActiveFilter(slug);
@@ -279,13 +327,17 @@ export default function Home() {
               <div className="max-w-xl">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-mono font-bold mb-2">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>DYNAMIC INTELLIGENCE RADAR FOR BANGLADESH</span>
+                  <span>{lang === 'bn' ? 'বাংলাদেশের জন্য গতিশীল গোয়েন্দা রাডার' : 'DYNAMIC INTELLIGENCE RADAR FOR BANGLADESH'}</span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Understand what Bangladesh news means for your business & career.
+                  {lang === 'bn'
+                    ? 'বাংলাদেশের জাতীয় সংবাদ আপনার ক্যারিয়ার ও ব্যবসায়ের জন্য কী অর্থ বহন করে তা জানুন।'
+                    : 'Understand what Bangladesh news means for your business & career.'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Real-time dynamic synthesis of Bangladesh&apos;s leading newspapers and official records into 6 direct answers: what happened, why, why it matters, career impact, predictions, and evidence to monitor.
+                  {lang === 'bn'
+                    ? 'বাংলাদেশের শীর্ষ জাতীয় সংবাদপত্র এবং কেন্দ্রীয় নথির ওপর ভিত্তি করে ৬টি মৌলিক প্রশ্নের তাৎক্ষণিক বিশ্লেষণ: কী ঘটেছে, কেন ঘটেছে, গুরুত্ব কী, ব্যবসায়ের প্রভাব, ভবিষ্যৎ পূর্বাভাস এবং যেসব সূচকে চোখ রাখবেন।'
+                    : "Real-time dynamic synthesis of Bangladesh's leading newspapers and official records into 6 direct answers: what happened, why, why it matters, career impact, predictions, and evidence to monitor."}
                 </p>
               </div>
 
@@ -293,7 +345,7 @@ export default function Home() {
                 href="/onboarding"
                 className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wide uppercase transition-all shadow-sm shrink-0 flex items-center gap-2"
               >
-                <span>Calibrate Radar</span>
+                <span>{lang === 'bn' ? 'রাডার নিয়ন্ত্রণ' : 'Calibrate Radar'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -307,12 +359,12 @@ export default function Home() {
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
               </span>
               <h2 className="text-sm font-extrabold tracking-tight text-slate-900 font-mono uppercase">
-                {lang === 'en' ? 'Live Intelligence Stream' : 'লাইভ গোয়েন্দা স্ট্রিম'}
+                {t('liveStream')}
               </h2>
             </div>
 
             <div className="text-xs text-slate-500 font-mono font-medium">
-              Showing <span className="text-slate-900 font-bold">{articles.length}</span> {lang === 'en' ? 'Verified Articles' : 'যাচাইকৃত প্রতিবেদন'}
+              {t('showing')} <span className="text-slate-900 font-bold">{articles.length}</span> {t('verifiedArticles')}
             </div>
           </div>
 
@@ -325,15 +377,15 @@ export default function Home() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <span>AI Interest Radar Active</span>
+                    <span>{t('aiRadarActive')}</span>
                     <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
-                      LIVE
+                      {lang === 'bn' ? 'লাইভ' : 'LIVE'}
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-600">
-                    {userInterests.length > 0
-                      ? `AI curating news for your interests: ${userInterests.map((s) => s.replace(/-/g, ' ')).join(', ')}`
-                      : 'AI automatically surfaces news from 12 verified national publishers matching your interests.'}
+                    {lang === 'bn'
+                      ? 'আপনার নির্বাচিত খাতের উপর ভিত্তি করে এআই যাচাইকৃত জাতীয় সংবাদ নির্বাচন করছে।'
+                      : 'AI automatically surfaces news from verified national publishers matching your interests.'}
                   </p>
                 </div>
               </div>
@@ -341,7 +393,7 @@ export default function Home() {
                 href="/onboarding"
                 className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline shrink-0"
               >
-                Adjust Interests →
+                {t('adjustInterests')}
               </Link>
             </div>
           )}
@@ -354,11 +406,11 @@ export default function Home() {
                   <Search className="w-3.5 h-3.5" />
                 </div>
                 <span className="truncate">
-                  Showing results for{' '}
+                  {lang === 'bn' ? 'অনুসন্ধানের ফলাফল:' : 'Showing results for'}{' '}
                   <span className="font-bold underline text-emerald-900">&ldquo;{searchQuery}&rdquo;</span>
                   {!isLoading && (
                     <span className="text-slate-500 font-mono text-[11px] ml-1.5 font-normal">
-                      ({articles.length} {articles.length === 1 ? 'report' : 'reports'} found)
+                      ({articles.length} {lang === 'bn' ? 'টি পাওয়া গেছে' : articles.length === 1 ? 'report' : 'reports'})
                     </span>
                   )}
                 </span>
@@ -367,7 +419,7 @@ export default function Home() {
                 onClick={() => handleSearch('')}
                 className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-bold text-[11px] transition-colors shrink-0 cursor-pointer shadow-2xs"
               >
-                Clear Search ✕
+                {lang === 'bn' ? 'অনুসন্ধান মুছুন ✕' : 'Clear Search ✕'}
               </button>
             </div>
           )}
@@ -385,37 +437,45 @@ export default function Home() {
                 <>
                   <Search className="w-8 h-8 text-slate-400 mx-auto mb-3" />
                   <h3 className="font-bold text-slate-800 text-sm">
-                    No intelligence reports found for &ldquo;{searchQuery}&rdquo;
+                    {lang === 'bn'
+                      ? `"${searchQuery}" এর জন্য কোনো গোয়েন্দা প্রতিবেদন পাওয়া যায়নি`
+                      : `No intelligence reports found for "${searchQuery}"`}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    Try checking for typos or searching with broader keywords like economy, cricket, politics, or RMG.
+                    {lang === 'bn'
+                      ? 'বানান পরীক্ষা করুন অথবা অর্থনীতি, ক্রিকেট, রাজনীতি বা পোশাক খাত দিয়ে অনুসন্ধান করুন।'
+                      : 'Try checking for typos or searching with broader keywords like economy, cricket, politics, or RMG.'}
                   </p>
                   <button
                     onClick={() => handleSearch('')}
                     className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
                   >
-                    Reset & Return to Live Feed
+                    {lang === 'bn' ? 'রিসেট করে ফিডে ফিরুন' : 'Reset & Return to Live Feed'}
                   </button>
                 </>
               ) : activeFilter === 'saved' ? (
                 <>
                   <Bookmark className="w-8 h-8 text-emerald-600 fill-emerald-100 mx-auto mb-3" />
-                  <h3 className="font-bold text-slate-800 text-sm">No saved news articles yet</h3>
+                  <h3 className="font-bold text-slate-800 text-sm">
+                    {lang === 'bn' ? 'কোনো সংবাদ সংরক্ষিত নেই' : 'No saved news articles yet'}
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    Click the bookmark icon on any news card to save it into your personal intelligence dossier.
+                    {lang === 'bn'
+                      ? 'আপনার ব্যক্তিগত সংগ্রহে রাখতে যেকোনো সংবাদ কার্ডের বুকমার্ক আইকনে ক্লিক করুন।'
+                      : 'Click the bookmark icon on any news card to save it into your personal intelligence dossier.'}
                   </p>
                   <button
                     onClick={() => setActiveFilter('all')}
                     className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
                   >
-                    Browse All Intelligence
+                    {t('browseAllIntelligence')}
                   </button>
                 </>
               ) : (
                 <>
                   <Compass className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-                  <h3 className="font-bold text-slate-800 text-sm">No articles found in this category</h3>
-                  <p className="text-xs text-slate-500 mt-1">Try switching to All Intelligence or another topic filter.</p>
+                  <h3 className="font-bold text-slate-800 text-sm">{t('noArticlesCategory')}</h3>
+                  <p className="text-xs text-slate-500 mt-1">{t('switchFilterPrompt')}</p>
                 </>
               )}
             </div>
@@ -425,8 +485,8 @@ export default function Home() {
                 <ArticleCard
                   key={article.id}
                   article={article}
-                  lang={lang}
                   isSaved={savedArticleIds.includes(article.id)}
+                  onOpenModal={(art) => openArticleModal(art)}
                   onSave={(id) => {
                     setSavedArticleIds((prev) =>
                       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -444,36 +504,47 @@ export default function Home() {
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-900 text-xs font-extrabold uppercase tracking-wider font-mono">
               <Calendar className="w-4 h-4 text-emerald-600" />
-              <span>What to Watch (Live Radar)</span>
+              <span>{t('whatToWatch')}</span>
             </div>
             <div className="space-y-3 text-xs">
               {topWatchStories.length > 0 ? (
                 topWatchStories.map((story, idx) => (
-                  <Link
+                  <a
                     key={story.id}
-                    href={`/articles/${story.id}`}
+                    href={`/?article=${story.id}`}
+                    onClick={(e) => {
+                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                        e.preventDefault();
+                        openArticleModal(story);
+                      }
+                    }}
                     className="block p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs transition-all group cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
-                        {idx + 1}. {story.title}
+                        {lang === 'bn' ? (idx + 1).toLocaleString('bn-BD') : idx + 1}.{' '}
+                        {lang === 'bn' && story.titleBn ? story.titleBn : story.title}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                     </div>
                     <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-3">
-                      {story.analysis?.whatHappensNext || story.summary}
+                      {lang === 'bn' && story.summaryBn
+                        ? story.summaryBn
+                        : story.analysis?.whatHappensNext || story.summary}
                     </p>
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-500">
                       <span className="font-semibold text-slate-700">{story.source?.name}</span>
                       <span className="text-emerald-700 font-bold group-hover:underline flex items-center gap-1">
-                        <span>Read Dossier</span>
+                        <span>{t('readDossier')}</span>
                         <ArrowRight className="w-2.5 h-2.5" />
                       </span>
                     </div>
-                  </Link>
+                  </a>
                 ))
               ) : (
-                <div className="text-slate-400 text-xs py-2">Loading live watch items...</div>
+                <div className="text-slate-400 text-xs py-2">
+                  {lang === 'bn' ? 'নজরদারির তথ্য লোড হচ্ছে...' : 'Loading live watch items...'}
+                </div>
               )}
             </div>
           </div>
@@ -482,23 +553,29 @@ export default function Home() {
           <div className="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-200 shadow-xs flex flex-col gap-3">
             <div className="flex items-center gap-2 text-emerald-900 text-xs font-extrabold uppercase tracking-wider font-mono">
               <Network className="w-4 h-4 text-emerald-700" />
-              <span>Connect The Dots</span>
+              <span>{t('connectDots')}</span>
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
-              How today&apos;s real-time events connect to future business signals:
+              {t('connectDotsDesc')}
             </p>
             <div className="text-[11px] text-slate-800 space-y-2 font-mono font-medium">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                <span>Forex Reserves ➔ Raw Material LCs</span>
+                <span>
+                  {lang === 'bn' ? 'বৈদেশিক মুদ্রার রিজার্ভ ➔ কাঁচামাল আমদানি এলসি' : 'Forex Reserves ➔ Raw Material LCs'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-sky-600" />
-                <span>Port Fast-Dwell ➔ RMG Lead Time Slashed</span>
+                <span>
+                  {lang === 'bn' ? 'বন্দর কন্টেইনার জট হ্রাস ➔ পোশাক রপ্তানির সময় সাশ্রয়' : 'Port Fast-Dwell ➔ RMG Lead Time Slashed'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-600" />
-                <span>National Tariff Shifts ➔ Supply Chain Margins</span>
+                <span>
+                  {lang === 'bn' ? 'জাতীয় শুল্ক পরিবর্তন ➔ সাপ্লাই চেইন মুনাফার প্রভাব' : 'National Tariff Shifts ➔ Supply Chain Margins'}
+                </span>
               </div>
             </div>
           </div>
@@ -509,10 +586,12 @@ export default function Home() {
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Monitored Sources ({sources.length})</span>
+                  <span>
+                    {lang === 'bn' ? `পর্যবেক্ষণাধীন সংবাদ উৎস (${sources.length})` : `Monitored Sources (${sources.length})`}
+                  </span>
                 </span>
                 <Link href="/admin/sources" className="text-xs text-emerald-700 hover:text-emerald-800 font-bold hover:underline">
-                  View All
+                  {lang === 'bn' ? 'সব দেখুন' : 'View All'}
                 </Link>
               </div>
               <div className="space-y-2 text-xs">
@@ -537,6 +616,20 @@ export default function Home() {
           )}
         </aside>
       </div>
+
+      {/* Interactive In-Feed Article Details Modal */}
+      <ArticleModal
+        articleId={modalArticleId}
+        isOpen={!!modalArticleId}
+        onClose={closeArticleModal}
+        initialArticle={modalInitialArticle}
+        isSaved={modalArticleId ? savedArticleIds.includes(modalArticleId) : false}
+        onToggleSave={(id) => {
+          setSavedArticleIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+          );
+        }}
+      />
     </div>
   );
 }

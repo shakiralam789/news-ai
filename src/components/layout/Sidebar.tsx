@@ -20,15 +20,18 @@ import {
 } from 'lucide-react';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
+import { useLanguage } from '../../providers/language-context';
 
 interface SidebarProps {
-  lang: 'en' | 'bn';
+  lang?: 'en' | 'bn';
   activeFilter?: string;
   onSelectFilter?: (slug: string) => void;
 }
 
-export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarProps) {
+export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }: SidebarProps) {
   const { user } = useAuth();
+  const { lang: globalLang, t } = useLanguage();
+  const lang = propLang || globalLang;
   const [categories, setCategories] = useState<InterestCategory[]>([]);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -80,7 +83,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
               <span className="truncate">{lang === 'en' ? 'Personalized Radar' : 'ব্যক্তিগত রাডার'}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
-              AI
+              {lang === 'bn' ? 'এআই' : 'AI'}
             </span>
           </button>
 
@@ -98,7 +101,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
               <span className="truncate">{lang === 'en' ? 'Sports & Athletics' : 'খেলাধুলা ও ক্রিকেট'}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">
-              LIVE
+              {lang === 'bn' ? 'লাইভ' : 'LIVE'}
             </span>
           </button>
 
@@ -131,7 +134,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
               <span className="truncate">{lang === 'en' ? 'Macro & Inflation' : 'অর্থনীতি ও মুদ্রাস্ফীতি'}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200">
-              9.8%
+              {lang === 'bn' ? '৯.৮%' : '9.8%'}
             </span>
           </button>
 
@@ -164,7 +167,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
               <span className="truncate">{lang === 'en' ? 'Software & Web Dev' : 'সফটওয়্যার ও আইটি'}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">
-              Hot
+              {lang === 'bn' ? 'শীর্ষ' : 'Hot'}
             </span>
           </button>
 
@@ -207,7 +210,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
               onClick={() => setIsExpanded(!isExpanded)}
               className="flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 transition-colors"
             >
-              <span>{isExpanded ? 'Show Less' : `+${otherCategories.length} More Sectors`}</span>
+              <span>{isExpanded ? (lang === 'bn' ? 'কম দেখুন' : 'Show Less') : (lang === 'bn' ? `+${otherCategories.length}টি আরও খাত` : `+${otherCategories.length} More Sectors`)}</span>
               {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           )}
@@ -217,7 +220,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
       {/* 2. Intelligence Vault & Saved */}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
-          {lang === 'en' ? 'Personal Vault' : 'ব্যক্তিগত সংগ্রহ'}
+          {t('personalVault')}
         </h3>
         <div className="flex flex-col gap-1">
           <Link
@@ -226,10 +229,10 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
           >
             <div className="flex items-center gap-2.5">
               <Bookmark className="w-4 h-4 text-emerald-600 fill-emerald-100 group-hover:scale-110 transition-transform" />
-              <span>{lang === 'en' ? 'Saved News Dossiers' : 'সংরক্ষিত সংবাদ'}</span>
+              <span>{t('savedDossiers')}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              SAVED
+              {lang === 'bn' ? 'সংরক্ষিত' : 'SAVED'}
             </span>
           </Link>
         </div>
@@ -239,7 +242,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
       {user?.role === 'ADMIN' && (
         <div className="flex flex-col gap-1.5">
           <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
-            {lang === 'en' ? 'Verification & Sources' : 'উৎস ও সেটিংস'}
+            {t('verificationSources')}
           </h3>
           <div className="flex flex-col gap-1">
             <Link
@@ -248,7 +251,7 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
             >
               <div className="flex items-center gap-2.5">
                 <Database className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-                <span>{lang === 'en' ? 'News Sources (Health)' : 'সংবাদ উৎস ও রেটিং'}</span>
+                <span>{t('newsSourcesHealth')}</span>
               </div>
             </Link>
 
@@ -272,10 +275,10 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
             >
               <div className="flex items-center gap-2.5">
                 <span className="text-xs">⚡</span>
-                <span>Manage Interests</span>
+                <span>{lang === 'bn' ? 'পছন্দের খাত পরিচালনা' : 'Manage Interests'}</span>
               </div>
               <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-200 text-emerald-900">
-                ADMIN
+                {lang === 'bn' ? 'অ্যাডমিন' : 'ADMIN'}
               </span>
             </Link>
           </div>
@@ -286,10 +289,12 @@ export function Sidebar({ lang, activeFilter = 'all', onSelectFilter }: SidebarP
       <div className="mt-auto p-4 rounded-xl bg-white border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold mb-1.5">
           <AlertCircle className="w-4 h-4" />
-          <span>Active Cross-Ingestion</span>
+          <span>{lang === 'bn' ? 'সক্রিয় সমন্বিত পর্যবেক্ষণ' : 'Active Cross-Ingestion'}</span>
         </div>
         <p className="text-[11px] text-slate-600 leading-relaxed font-normal">
-          AI continuously cross-references 12 Bangladesh news publishers and central bank releases with your calibrated interests.
+          {lang === 'bn'
+            ? 'রাডার এআই স্বয়ংক্রিয়ভাবে ১২টি জাতীয় সংবাদমাধ্যম ও কেন্দ্রীয় ব্যাংকের সার্কুলার পর্যবেক্ষণ করে আপনার নির্বাচিত খাতের সাথে সমন্বয় করছে।'
+            : 'AI continuously cross-references 12 Bangladesh news publishers and central bank releases with your calibrated interests.'}
         </p>
       </div>
     </aside>
