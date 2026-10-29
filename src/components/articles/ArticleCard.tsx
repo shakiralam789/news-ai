@@ -164,13 +164,19 @@ export function ArticleCard({
             }}
             className="flex items-start gap-2 group cursor-pointer"
           >
-            <span>{lang === 'en' ? article.title : (article.titleBn || article.title)}</span>
+            <span>
+              {lang === 'en'
+                ? article.titleEn || (!/[\u0980-\u09FF]/.test(article.title) ? article.title : (article.titleBn || article.title))
+                : (article.titleBn || article.title)}
+            </span>
           </a>
         </h2>
 
         {/* Executive Takeaway */}
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-5 font-normal">
-          {lang === 'en' ? article.summary : (article.summaryBn || article.summary)}
+          {lang === 'en'
+            ? article.summaryEn || (!/[\u0980-\u09FF]/.test(article.summary || '') ? article.summary : (article.summaryBn || article.summary))
+            : (article.summaryBn || article.summary)}
         </p>
 
         {/* Footer Actions: Bookmark, Share, Feedback */}

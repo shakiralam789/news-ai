@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
@@ -23,6 +23,7 @@ import {
   Filter,
   Bookmark,
   Search,
+  Loader2,
 } from 'lucide-react';
 
 export default function Home() {
@@ -63,6 +64,10 @@ export default function Home() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const observerTarget = useRef<HTMLDivElement>(null);
 
   // Modal State for In-Feed Article Inspection
   const [modalArticleId, setModalArticleId] = useState<string | null>(() => {
@@ -181,103 +186,177 @@ export default function Home() {
     loadUserInterests();
   }, [user]);
 
-  // Load dynamic articles based on tab & active category filter
-  useEffect(() => {
-    async function loadArticles() {
-      setIsLoading(true);
-      try {
-        const queryParams = new URLSearchParams();
-        queryParams.set('limit', '50');
+  // PAGE_SIZE for Infinite Scroll Pagination (like Facebook)
+  const PAGE_SIZE = 10;
 
-        let endpoint = '';
-        if (searchQuery.trim()) {
-          queryParams.set('search', searchQuery.trim());
-          if (activeFilter !== 'all' && activeFilter !== 'saved') {
-            queryParams.set('topic', activeFilter);
+  const buildEndpoint = (pageNum: number, currentLang: string) => {
+    const queryParams = new URLSearchParams();
+    queryParams.set('page', String(pageNum));
+    queryParams.set('limit', String(PAGE_SIZE));
+    queryParams.set('lang', currentLang);
+
+    if (searchQuery.trim()) {
+      queryParams.set('search', searchQuery.trim());
+      if (activeFilter !== 'all' && activeFilter !== 'saved') {
+        queryParams.set('topic', activeFilter);
+      }
+      return `/articles?${queryParams.toString()}`;
+    }
+    if (activeFilter === 'saved') {
+      return `/articles/saved?${queryParams.toString()}`;
+    }
+    if (activeFilter !== 'all') {
+      queryParams.set('topic', activeFilter);
+      return `/articles?${queryParams.toString()}`;
+    }
+    if (user) {
+      return `/articles/feed?${queryParams.toString()}`;
+    }
+    return `/articles?${queryParams.toString()}`;
+  };
+
+  const formatArticle = (item: any): Article => {
+    const firstAnalysis = item.analyses && item.analyses.length > 0 ? item.analyses[0] : null;
+    return {
+      id: item.id,
+      title: item.title,
+      titleBn: item.titleBn,
+      titleEn: item.titleEn,
+      summary: item.summary,
+      summaryBn: item.summaryBn,
+      summaryEn: item.summaryEn,
+      content: item.content || '',
+      contentEn: item.contentEn,
+      language: item.language,
+      imageUrl: item.imageUrl,
+      canonicalUrl: item.canonicalUrl,
+      publishedAt: item.publishedAt || item.createdAt,
+      source: item.source || { name: 'Verified Source', domain: 'source.gov.bd', reliabilityRating: 85 },
+      isAiRecommended: item.isAiRecommended,
+      matchedInterests: item.matchedInterests,
+      recommendationReason: item.recommendationReason,
+      topics:
+        item.topics?.map((t: any) => ({
+          category: {
+            id: t.topic,
+            slug: t.topic,
+            nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
+            nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
+            icon: t.topic === 'sports' ? '⚽' : '📌',
+          },
+        })) || [],
+      analysis: firstAnalysis
+        ? {
+            id: firstAnalysis.id,
+            whatHappened: firstAnalysis.whatChanged || item.summary,
+            whyItHappened: firstAnalysis.whyItMatters || 'Structural economic and policy adjustment.',
+            bangladeshSignificance: firstAnalysis.bdImplications || 'Directly affects national stability.',
+            careerBusinessImpact:
+              (firstAnalysis.opportunities && firstAnalysis.opportunities[0]) ||
+              (firstAnalysis.firstOrderEffects && firstAnalysis.firstOrderEffects[0]) ||
+              'Improves operating certainty for businesses and career tracks.',
+            whatHappensNext:
+              (firstAnalysis.secondOrderEffects && firstAnalysis.secondOrderEffects[0]) ||
+              'Further normalization expected over the coming fiscal quarter.',
+            indicatorsToWatch:
+              firstAnalysis.whatToMonitor && firstAnalysis.whatToMonitor.length > 0
+                ? firstAnalysis.whatToMonitor
+                : ['Official statistics release', 'Exchange rate fluctuations'],
+            sentiment: 'POSITIVE',
+            confidenceScore: 92,
+            modelVersion: firstAnalysis.modelVersion,
           }
-          endpoint = `/articles?${queryParams.toString()}`;
-        } else if (activeFilter === 'saved') {
-          endpoint = `/articles/saved?limit=50`;
-        } else if (activeFilter !== 'all') {
-          queryParams.set('topic', activeFilter);
-          endpoint = `/articles?${queryParams.toString()}`;
-        } else if (user) {
-          endpoint = `/articles/feed?limit=50`;
-        } else {
-          endpoint = `/articles?${queryParams.toString()}`;
-        }
+        : undefined,
+    };
+  };
 
+  // Load initial page 1 on filter, search, auth, or language change
+  useEffect(() => {
+    let isCurrent = true;
+    async function loadInitialArticles() {
+      setIsLoading(true);
+      setPage(1);
+      setHasMore(true);
+      try {
+        const endpoint = buildEndpoint(1, lang);
         const res = await api.get<{ data: any[]; meta?: any }>(endpoint);
+        if (!isCurrent) return;
         if (res.meta?.userInterests) {
           setUserInterests(res.meta.userInterests);
         }
 
         if (res.data && res.data.length > 0) {
-          const formatted: Article[] = res.data.map((item: any) => {
-            const firstAnalysis = item.analyses && item.analyses.length > 0 ? item.analyses[0] : null;
-            return {
-              id: item.id,
-              title: item.title,
-              titleBn: item.titleBn,
-              summary: item.summary,
-              summaryBn: item.summaryBn,
-              content: item.content || '',
-              imageUrl: item.imageUrl,
-              canonicalUrl: item.canonicalUrl,
-              publishedAt: item.publishedAt || item.createdAt,
-              source: item.source || { name: 'Verified Source', domain: 'source.gov.bd', reliabilityRating: 85 },
-              isAiRecommended: item.isAiRecommended,
-              matchedInterests: item.matchedInterests,
-              recommendationReason: item.recommendationReason,
-              topics:
-                item.topics?.map((t: any) => ({
-                  category: {
-                    id: t.topic,
-                    slug: t.topic,
-                    nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
-                    nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-                    icon: t.topic === 'sports' ? '⚽' : '📌',
-                  },
-                })) || [],
-              analysis: firstAnalysis
-                ? {
-                    id: firstAnalysis.id,
-                    whatHappened: firstAnalysis.whatChanged || item.summary,
-                    whyItHappened: firstAnalysis.whyItMatters || 'Structural economic and policy adjustment.',
-                    bangladeshSignificance: firstAnalysis.bdImplications || 'Directly affects national stability.',
-                    careerBusinessImpact:
-                      (firstAnalysis.opportunities && firstAnalysis.opportunities[0]) ||
-                      (firstAnalysis.firstOrderEffects && firstAnalysis.firstOrderEffects[0]) ||
-                      'Improves operating certainty for businesses and career tracks.',
-                    whatHappensNext:
-                      (firstAnalysis.secondOrderEffects && firstAnalysis.secondOrderEffects[0]) ||
-                      'Further normalization expected over the coming fiscal quarter.',
-                    indicatorsToWatch:
-                      firstAnalysis.whatToMonitor && firstAnalysis.whatToMonitor.length > 0
-                        ? firstAnalysis.whatToMonitor
-                        : ['Official statistics release', 'Exchange rate fluctuations'],
-                    sentiment: 'POSITIVE',
-                    confidenceScore: 92,
-                    modelVersion: firstAnalysis.modelVersion,
-                  }
-                : undefined,
-
-            };
-          });
-
+          const formatted = res.data.map(formatArticle);
           setArticles(formatted);
+          setHasMore(res.meta ? 1 < res.meta.totalPages : formatted.length === PAGE_SIZE);
         } else {
           setArticles([]);
+          setHasMore(false);
         }
       } catch (err) {
         console.error('Failed to load articles from API', err);
+        if (isCurrent) {
+          setArticles([]);
+          setHasMore(false);
+        }
       } finally {
-        setIsLoading(false);
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       }
     }
 
-    loadArticles();
-  }, [activeFilter, user, searchQuery]);
+    loadInitialArticles();
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeFilter, user, searchQuery, lang]);
+
+  // Load next page on scroll (Facebook-style infinite scroll)
+  const loadMoreArticles = async () => {
+    if (isLoading || isLoadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setIsLoadingMore(true);
+    try {
+      const endpoint = buildEndpoint(nextPage, lang);
+      const res = await api.get<{ data: any[]; meta?: any }>(endpoint);
+      if (res.data && res.data.length > 0) {
+        const newFormatted = res.data.map(formatArticle);
+        setArticles((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id));
+          const filtered = newFormatted.filter((a) => !existingIds.has(a.id));
+          return [...prev, ...filtered];
+        });
+        setPage(nextPage);
+        setHasMore(res.meta ? nextPage < res.meta.totalPages : newFormatted.length === PAGE_SIZE);
+      } else {
+        setHasMore(false);
+      }
+    } catch (err) {
+      console.error('Failed to load more articles', err);
+      setHasMore(false);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
+  // IntersectionObserver for infinite scrolling sentinel
+  useEffect(() => {
+    const target = observerTarget.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !isLoading && !isLoadingMore) {
+          loadMoreArticles();
+        }
+      },
+      { threshold: 0.1, rootMargin: '400px' },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, isLoading, isLoadingMore, page, activeFilter, searchQuery, lang, user]);
 
   // Load dynamic monitored sources
   useEffect(() => {
@@ -494,6 +573,23 @@ export default function Home() {
                   }}
                 />
               ))}
+
+              {/* Facebook-style Infinite Scroll Sentinel & Loader */}
+              <div ref={observerTarget} className="w-full py-4 flex flex-col items-center justify-center">
+                {isLoadingMore && (
+                  <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-mono text-slate-600 animate-pulse">
+                    <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
+                    <span>
+                      {lang === 'bn' ? 'আরও গোয়েন্দা প্রতিবেদন লোড হচ্ছে...' : 'Loading more intelligence dispatches...'}
+                    </span>
+                  </div>
+                )}
+                {!hasMore && articles.length > 0 && (
+                  <div className="py-6 text-center text-xs font-mono text-slate-400 border-t border-slate-100 w-full mt-2">
+                    {lang === 'bn' ? '✓ সাম্প্রতিক সব গোয়েন্দা প্রতিবেদন দেখা হয়েছে' : '✓ You are completely caught up with the latest intelligence'}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </main>
@@ -523,14 +619,16 @@ export default function Home() {
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
                         {lang === 'bn' ? (idx + 1).toLocaleString('bn-BD') : idx + 1}.{' '}
-                        {lang === 'bn' && story.titleBn ? story.titleBn : story.title}
+                        {lang === 'bn'
+                          ? story.titleBn || story.title
+                          : story.titleEn || (!/[\u0980-\u09FF]/.test(story.title) ? story.title : (story.titleBn || story.title))}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
                     </div>
                     <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-3">
-                      {lang === 'bn' && story.summaryBn
-                        ? story.summaryBn
-                        : story.analysis?.whatHappensNext || story.summary}
+                      {lang === 'bn'
+                        ? story.summaryBn || story.analysis?.whatHappensNext || story.summary
+                        : story.summaryEn || (!/[\u0980-\u09FF]/.test(story.summary || '') ? (story.analysis?.whatHappensNext || story.summary) : (story.summaryBn || story.summary))}
                     </p>
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-500">
                       <span className="font-semibold text-slate-700">{story.source?.name}</span>

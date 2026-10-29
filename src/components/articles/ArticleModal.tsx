@@ -59,6 +59,12 @@ export function ArticleModal({
     content: string;
     analysis?: any;
   } | null>(null);
+  const [translatedEn, setTranslatedEn] = useState<{
+    title: string;
+    summary: string;
+    content: string;
+    analysis?: any;
+  } | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
   const modalRef = useRef<HTMLDivElement>(null);
@@ -107,6 +113,7 @@ export function ArticleModal({
     }
 
     setTranslatedBn(null);
+    setTranslatedEn(null);
     setError('');
     setImgError(false);
     setIsDossierExpanded(false);
@@ -124,9 +131,13 @@ export function ArticleModal({
           id: data.id,
           title: data.title,
           titleBn: data.titleBn,
+          titleEn: data.titleEn,
           summary: data.summary,
           summaryBn: data.summaryBn,
+          summaryEn: data.summaryEn,
           content: data.content || data.summary || '',
+          contentEn: data.contentEn,
+          language: data.language,
           imageUrl: data.imageUrl,
           canonicalUrl: data.canonicalUrl,
           publishedAt: data.publishedAt || data.createdAt,
@@ -205,7 +216,7 @@ export function ArticleModal({
     };
   }, [articleId, isOpen, initialArticle]);
 
-  // When in Bangla mode, trigger AI translation & content expansion if needed
+  // When in Bangla or English mode, trigger AI translation & content expansion if needed
   useEffect(() => {
     if (lang === 'bn' && article && !translatedBn && !isTranslating) {
       const hasBengaliTitle = /[\u0980-\u09FF]/.test(article.titleBn || article.title);
@@ -249,8 +260,49 @@ export function ArticleModal({
           .catch((err) => console.warn('Translation request error', err))
           .finally(() => setIsTranslating(false));
       }
+    } else if (lang === 'en' && article && !translatedEn && !isTranslating) {
+      const isBengaliTitle = /[\u0980-\u09FF]/.test(article.title);
+      const isBengaliContent = /[\u0980-\u09FF]/.test(article.content || '');
+      const isBengaliSummary = /[\u0980-\u09FF]/.test(article.summary || '');
+      const isBengaliDossier =
+        article.analysis?.bangladeshSignificance &&
+        /[\u0980-\u09FF]/.test(article.analysis.bangladeshSignificance);
+
+      const needsEnglishTranslation =
+        (isBengaliTitle || isBengaliSummary || isBengaliContent || isBengaliDossier || article.language === 'bn') &&
+        (!article.titleEn || !article.contentEn || isBengaliContent);
+
+      if (needsEnglishTranslation) {
+        setIsTranslating(true);
+        api
+          .post<any>(`/articles/${article.id}/translate`, { targetLang: 'en' })
+          .then((res) => {
+            if (res) {
+              const d = res.dossierEn || res.analysis;
+              setTranslatedEn({
+                title: res.titleEn || res.title || article.titleEn || article.title,
+                summary: res.summaryEn || res.summary || article.summaryEn || article.summary,
+                content: res.contentEn || res.content || article.contentEn || article.content,
+                analysis: d
+                  ? {
+                      ...article.analysis,
+                      whatHappened: d.whatHappened || article.analysis?.whatHappened,
+                      whyItHappened: d.whyItHappened || article.analysis?.whyItHappened,
+                      bangladeshSignificance:
+                        d.bdImplications || d.bangladeshSignificance || article.analysis?.bangladeshSignificance,
+                      careerBusinessImpact: d.careerBusinessImpact || article.analysis?.careerBusinessImpact,
+                      whatHappensNext: d.whatHappensNext || article.analysis?.whatHappensNext,
+                      indicatorsToWatch: d.indicatorsToWatch || article.analysis?.indicatorsToWatch,
+                    }
+                  : article.analysis,
+              });
+            }
+          })
+          .catch((err) => console.warn('English translation request error', err))
+          .finally(() => setIsTranslating(false));
+      }
     }
-  }, [lang, article, translatedBn, isTranslating]);
+  }, [lang, article, translatedBn, translatedEn, isTranslating]);
 
   if (!isOpen || !articleId) return null;
 
@@ -272,7 +324,10 @@ export function ArticleModal({
 
   const handleShare = () => {
     if (!article) return;
-    const titleToShare = lang === 'bn' ? (translatedBn?.title || article.titleBn || article.title) : article.title;
+    const titleToShare =
+      lang === 'bn'
+        ? (translatedBn?.title || article.titleBn || article.title)
+        : (translatedEn?.title || article.titleEn || article.title);
     const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}/?article=${article.id}` : article.canonicalUrl;
     if (navigator.share) {
       navigator.share({ title: titleToShare, url: currentUrl }).catch(() => {});
@@ -294,19 +349,25 @@ export function ArticleModal({
     }
   };
 
-  const analysis = (lang === 'bn' && translatedBn?.analysis) ? translatedBn.analysis : article?.analysis;
+  const analysis =
+    lang === 'bn'
+      ? (translatedBn?.analysis || article?.analysis)
+      : (translatedEn?.analysis || article?.analysis);
+
   const displayTitle =
     lang === 'en'
-      ? article?.title
+      ? (translatedEn?.title || article?.titleEn || (!/[\u0980-\u09FF]/.test(article?.title || '') ? article?.title : (article?.titleEn || article?.title || '')))
       : (translatedBn?.title || article?.titleBn || article?.title || '');
+
   const displaySummary =
     lang === 'en'
-      ? article?.summary
+      ? (translatedEn?.summary || article?.summaryEn || (!/[\u0980-\u09FF]/.test(article?.summary || '') ? article?.summary : (article?.summaryEn || article?.summary || '')))
       : (translatedBn?.summary || article?.summaryBn || article?.summary || '');
-  const displayContent =
-    lang === 'en'
-      ? (article?.content || article?.summary || '')
-      : (translatedBn?.content || article?.content || article?.summary || '');
+
+  const displayContent: string =
+    (lang === 'en'
+      ? (translatedEn?.content || article?.contentEn || (!/[\u0980-\u09FF]/.test(article?.content || '') ? article?.content : (article?.contentEn || article?.content || article?.summary || '')))
+      : (translatedBn?.content || article?.content || article?.summary || '')) || '';
 
   return (
     <div

@@ -89,10 +89,14 @@ export interface Article {
   id: string;
   title: string;
   titleBn?: string;
+  titleEn?: string;
   summary?: string;
   summaryBn?: string;
+  summaryEn?: string;
   content: string;
+  contentEn?: string;
   imageUrl?: string;
+  language?: string;
   canonicalUrl: string;
   publishedAt: string;
   source: {
