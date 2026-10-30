@@ -66,7 +66,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
       {/* 1. Intelligence Feeds */}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
-          {lang === 'en' ? 'Intelligence Feeds' : 'গোয়েন্দা ও সংবাদ ফিড'}
+          Intelligence Feeds
         </h3>
         <div className="flex flex-col gap-1">
           {/* Personalized Radar */}
@@ -80,10 +80,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <Compass className={`w-4 h-4 shrink-0 ${activeFilter === 'all' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'Personalized Radar' : 'ব্যক্তিগত রাডার'}</span>
+              <span className="truncate">Personalized Radar</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
-              {lang === 'bn' ? 'এআই' : 'AI'}
+              AI
             </span>
           </button>
 
@@ -98,10 +98,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <span className="text-sm shrink-0">⚽</span>
-              <span className="truncate">{lang === 'en' ? 'Sports & Athletics' : 'খেলাধুলা ও ক্রিকেট'}</span>
+              <span className="truncate">Sports & Athletics</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">
-              {lang === 'bn' ? 'লাইভ' : 'LIVE'}
+              LIVE
             </span>
           </button>
 
@@ -116,7 +116,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <Zap className={`w-4 h-4 shrink-0 ${activeFilter === 'politics-governance' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'National & Politics' : 'জাতীয় ও রাজনীতি'}</span>
+              <span className="truncate">National & Politics</span>
             </div>
           </button>
 
@@ -131,10 +131,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <TrendingUp className={`w-4 h-4 shrink-0 ${activeFilter === 'economy-inflation' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'Macro & Inflation' : 'অর্থনীতি ও মুদ্রাস্ফীতি'}</span>
+              <span className="truncate">Macro & Inflation</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200">
-              {lang === 'bn' ? '৯.৮%' : '9.8%'}
+              9.8%
             </span>
           </button>
 
@@ -149,7 +149,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <Layers className={`w-4 h-4 shrink-0 ${activeFilter === 'banking-finance' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'Banking & Forex' : 'ব্যাংকিং ও রেমিট্যান্স'}</span>
+              <span className="truncate">Banking & Forex</span>
             </div>
           </button>
 
@@ -164,10 +164,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <BrainCircuit className={`w-4 h-4 shrink-0 ${activeFilter === 'software-engineering' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'Software & Web Dev' : 'সফটওয়্যার ও আইটি'}</span>
+              <span className="truncate">Software & Web Dev</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">
-              {lang === 'bn' ? 'শীর্ষ' : 'Hot'}
+              Hot
             </span>
           </button>
 
@@ -182,7 +182,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
           >
             <div className="flex items-center gap-2.5 truncate">
               <Briefcase className={`w-4 h-4 shrink-0 ${activeFilter === 'jobs-recruitment' ? 'text-emerald-700' : 'text-slate-500'}`} />
-              <span className="truncate">{lang === 'en' ? 'Jobs & Opportunities' : 'চাকরি ও ক্যারিয়ার'}</span>
+              <span className="truncate">Jobs & Opportunities</span>
             </div>
           </button>
 
@@ -200,7 +200,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <span className="text-sm shrink-0">{c.icon || '📌'}</span>
-                  <span className="truncate">{lang === 'en' ? c.nameEn : (c.nameBn || c.nameEn)}</span>
+                  <span className="truncate">{c.nameEn || c.nameBn}</span>
                 </div>
               </button>
             ))}
@@ -210,7 +210,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
               onClick={() => setIsExpanded(!isExpanded)}
               className="flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 transition-colors"
             >
-              <span>{isExpanded ? (lang === 'bn' ? 'কম দেখুন' : 'Show Less') : (lang === 'bn' ? `+${otherCategories.length}টি আরও খাত` : `+${otherCategories.length} More Sectors`)}</span>
+              <span>{isExpanded ? 'Show Less' : `+${otherCategories.length} More Sectors`}</span>
               {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           )}
@@ -232,7 +232,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
               <span>{t('savedDossiers')}</span>
             </div>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              {lang === 'bn' ? 'সংরক্ষিত' : 'SAVED'}
+              SAVED
             </span>
           </Link>
         </div>
@@ -262,9 +262,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
               <div className="flex items-center gap-2.5">
                 <Sliders className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
                 <span>
-                  {lang === 'en'
-                    ? `${categories.length || 23} Interest Sectors`
-                    : `${categories.length || 23}টি পছন্দের বিষয়`}
+                  {categories.length || 23} Interest Sectors
                 </span>
               </div>
             </Link>
@@ -275,10 +273,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
             >
               <div className="flex items-center gap-2.5">
                 <span className="text-xs">⚡</span>
-                <span>{lang === 'bn' ? 'পছন্দের খাত পরিচালনা' : 'Manage Interests'}</span>
+                <span>Manage Interests</span>
               </div>
               <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-200 text-emerald-900">
-                {lang === 'bn' ? 'অ্যাডমিন' : 'ADMIN'}
+                ADMIN
               </span>
             </Link>
           </div>
@@ -289,12 +287,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
       <div className="mt-auto p-4 rounded-xl bg-white border border-slate-200 shadow-xs">
         <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold mb-1.5">
           <AlertCircle className="w-4 h-4" />
-          <span>{lang === 'bn' ? 'সক্রিয় সমন্বিত পর্যবেক্ষণ' : 'Active Cross-Ingestion'}</span>
+          <span>Active Cross-Ingestion</span>
         </div>
         <p className="text-[11px] text-slate-600 leading-relaxed font-normal">
-          {lang === 'bn'
-            ? 'রাডার এআই স্বয়ংক্রিয়ভাবে ১২টি জাতীয় সংবাদমাধ্যম ও কেন্দ্রীয় ব্যাংকের সার্কুলার পর্যবেক্ষণ করে আপনার নির্বাচিত খাতের সাথে সমন্বয় করছে।'
-            : 'AI continuously cross-references 12 Bangladesh news publishers and central bank releases with your calibrated interests.'}
+          AI continuously cross-references 12 Bangladesh news publishers and central bank releases with your calibrated interests.
         </p>
       </div>
     </aside>

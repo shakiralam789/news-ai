@@ -71,7 +71,7 @@ export function ArticleCard({
         </div>
 
         <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
-          <span>{new Date(article.publishedAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+          <span>{new Date(article.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
         </div>
       </div>
 
@@ -102,7 +102,7 @@ export function ArticleCard({
             {/* Publisher Editorial Photo attribution badge */}
             <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-white text-[11px] font-medium border border-white/10 opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none">
               <Camera className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{article.source.name} {lang === 'bn' ? 'সম্পাদকীয় কভার ফটো' : 'Editorial Cover Photo'}</span>
+              <span>{article.source.name} Editorial Cover Photo</span>
             </div>
             <a
               href={article.canonicalUrl}
@@ -111,7 +111,7 @@ export function ArticleCard({
               className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-slate-200 hover:text-white text-[11px] font-medium border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
               title="Open verified article on publisher site"
             >
-              <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
+              <span>Read on {article.source.name}</span>
               <ExternalLink className="w-3 h-3 text-emerald-400" />
             </a>
           </div>
@@ -157,7 +157,7 @@ export function ArticleCard({
               }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-2xs group cursor-pointer"
             >
-              <span>{lang === 'bn' ? 'সম্পূর্ণ প্রতিবেদন ও ব্রিফিং' : 'Full Report & Dossier'}</span>
+              <span>Full Report & Dossier</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </a>
 

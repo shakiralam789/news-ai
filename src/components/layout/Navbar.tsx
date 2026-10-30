@@ -147,11 +147,7 @@ export function Navbar({
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-base tracking-tight text-slate-900 flex items-center gap-1.5">
-                  {lang === 'bn' ? (
-                    <>বাংলাদেশ <span className="text-emerald-700">রাডার</span></>
-                  ) : (
-                    <>BANGLADESH <span className="text-emerald-700">RADAR</span></>
-                  )}
+                  BANGLADESH <span className="text-emerald-700">RADAR</span>
                 </span>
                 <span className="text-[10px] text-slate-500 font-mono tracking-wider uppercase -mt-0.5">
                   {t('brandSubtitle')}
@@ -173,7 +169,7 @@ export function Navbar({
               <input
                 ref={searchInputRef}
                 type="text"
-                placeholder={lang === 'en' ? 'Search intelligence, sectors, entities, policies...' : 'অনুসন্ধান করুন নীতি, প্রতিষ্ঠান, খাত, পূর্বাভাস...'}
+                placeholder="Search intelligence, sectors, entities, policies..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -214,7 +210,7 @@ export function Navbar({
                   {isSearching ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
                   ) : (
-                    <span>{quickResults.length} {lang === 'bn' ? 'টি পাওয়া গেছে' : 'found'}</span>
+                    <span>{quickResults.length} found</span>
                   )}
                 </div>
 
@@ -229,10 +225,10 @@ export function Navbar({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200 truncate">
-                            {item.source?.name || (lang === 'bn' ? 'যাচাইকৃত উৎস' : 'Verified Source')}
+                            {item.source?.name || 'Verified Source'}
                           </span>
                           <span className="text-[10px] text-slate-400 font-mono">
-                            {new Date(item.publishedAt || item.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US')}
+                            {new Date(item.publishedAt || item.createdAt).toLocaleDateString('en-US')}
                           </span>
                         </div>
                         <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 line-clamp-1">
@@ -242,7 +238,7 @@ export function Navbar({
                     ))
                   ) : !isSearching ? (
                     <div className="px-4 py-4 text-center text-xs text-slate-500">
-                      {lang === 'bn' ? `"${searchQuery}" এর জন্য কোনো ফলাফল মেলেনি` : `No matching news found for "${searchQuery}"`}
+                      No matching news found for &ldquo;{searchQuery}&rdquo;
                     </div>
                   ) : null}
                 </div>
@@ -261,15 +257,44 @@ export function Navbar({
 
           {/* Actions & Profile */}
           <div className="flex items-center gap-3">
-            {/* Language switch */}
-            <button
-              onClick={onToggleLang}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
-              title="Toggle Language"
+            {/* Articles Language Switcher */}
+            <div
+              className="flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200 shadow-2xs"
+              title="Articles Translation Language"
             >
-              <Globe className="w-3.5 h-3.5 text-emerald-700" />
-              <span>{lang === 'en' ? 'বাংলা' : 'English'}</span>
-            </button>
+              <span className="flex items-center gap-1.5 pl-2.5 pr-1.5 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-wider select-none">
+                <Globe className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="hidden sm:inline">Articles:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (lang !== 'bn' && onToggleLang) onToggleLang();
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  lang === 'bn'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                }`}
+                title="বাংলা সংবাদ / Bengali Articles"
+              >
+                বাং
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (lang !== 'en' && onToggleLang) onToggleLang();
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  lang === 'en'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                }`}
+                title="English Articles"
+              >
+                EN
+              </button>
+            </div>
 
             {/* Admin Badges */}
             {user?.role === 'ADMIN' && (

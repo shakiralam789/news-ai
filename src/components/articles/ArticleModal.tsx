@@ -27,6 +27,7 @@ import {
   Copy,
   MessageSquare,
   RotateCcw,
+  Globe,
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
@@ -49,7 +50,14 @@ export function ArticleModal({
   isSaved = false,
   onToggleSave,
 }: ArticleModalProps) {
-  const { lang, t } = useLanguage();
+  const { lang: globalLang, t } = useLanguage();
+  const [articleLang, setArticleLang] = useState<'bn' | 'en'>(globalLang);
+
+  // Sync with globalLang when modal opens or globalLang changes
+  useEffect(() => {
+    setArticleLang(globalLang);
+  }, [globalLang, articleId]);
+
   const [article, setArticle] = useState<Article | null>(initialArticle || null);
   const [relatedArticles, setRelatedArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(!initialArticle);
@@ -266,7 +274,7 @@ export function ArticleModal({
 
   // When in Bangla or English mode, trigger AI translation & content expansion if needed
   useEffect(() => {
-    if (lang === 'bn' && article && !translatedBn && !isTranslating) {
+    if (articleLang === 'bn' && article && !translatedBn && !isTranslating) {
       const hasBengaliTitle = /[\u0980-\u09FF]/.test(article.titleBn || article.title);
       const hasBengaliDossier =
         article.analysis?.bangladeshSignificance &&
@@ -308,7 +316,7 @@ export function ArticleModal({
           .catch((err) => console.warn('Translation request error', err))
           .finally(() => setIsTranslating(false));
       }
-    } else if (lang === 'en' && article && !translatedEn && !isTranslating) {
+    } else if (articleLang === 'en' && article && !translatedEn && !isTranslating) {
       const isBengaliTitle = /[\u0980-\u09FF]/.test(article.title);
       const isBengaliContent = /[\u0980-\u09FF]/.test(article.content || '');
       const isBengaliSummary = /[\u0980-\u09FF]/.test(article.summary || '');
@@ -350,7 +358,7 @@ export function ArticleModal({
           .finally(() => setIsTranslating(false));
       }
     }
-  }, [lang, article, translatedBn, translatedEn, isTranslating]);
+  }, [articleLang, article, translatedBn, translatedEn, isTranslating]);
 
   // Load AI Strategic Analysis (2 News-Specific Questions & Answers)
   useEffect(() => {
@@ -367,7 +375,7 @@ export function ArticleModal({
       .get<{
         questions: Array<{ question: string; answer: string }>;
         suggestedInquiries?: string[];
-      }>(`/articles/${articleId}/strategic-questions?lang=${lang}`)
+      }>(`/articles/${articleId}/strategic-questions?lang=${articleLang}`)
       .then((res) => {
         if (isMounted && res) {
           if (res.questions) {
@@ -388,7 +396,7 @@ export function ArticleModal({
     return () => {
       isMounted = false;
     };
-  }, [articleId, isOpen, lang]);
+  }, [articleId, isOpen, articleLang]);
 
   // Initialize Grounded AI Chat with friendly welcoming greeting
   useEffect(() => {
@@ -398,7 +406,7 @@ export function ArticleModal({
     }
 
     const greeting =
-      lang === 'bn'
+      articleLang === 'bn'
         ? 'আসসালামু আলাইকুম / নমস্কার! আমি রাডার এআই (Radar AI)। এই সংবাদটির কোনো বিশেষ তথ্য, প্রভাব বা ভবিষ্যৎ পরিণতি সম্পর্কে আপনার যেকোনো প্রশ্ন নিচে করতে পারেন।'
         : 'Hello! I am Radar AI. Feel free to ask me any question about the background, implications, or future outcomes related to this report.';
 
@@ -410,7 +418,7 @@ export function ArticleModal({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
     ]);
-  }, [articleId, isOpen, lang]);
+  }, [articleId, isOpen, articleLang]);
 
   // Chat message submission
   const handleSendMessage = async (textToSend?: string) => {
@@ -439,7 +447,7 @@ export function ArticleModal({
         history: updated
           .filter((m) => m.id !== 'welcome')
           .map((m) => ({ role: m.role, content: m.content })),
-        lang,
+        lang: articleLang,
       });
 
       const aiReply = {
@@ -447,7 +455,7 @@ export function ArticleModal({
         role: 'assistant' as const,
         content:
           res?.reply ||
-          (lang === 'bn'
+          (articleLang === 'bn'
             ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করা সম্ভব হয়নি।'
             : 'Sorry, unable to generate a response at this moment.'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -461,7 +469,7 @@ export function ArticleModal({
           id: `err-${Date.now()}`,
           role: 'assistant' as const,
           content:
-            lang === 'bn'
+            articleLang === 'bn'
               ? 'রাডার এআই সার্ভারের সাথে সংযোগে সাময়িক সমস্যা দেখা দিয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'
               : 'Temporary error connecting to Radar AI. Please try again shortly.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -498,7 +506,7 @@ export function ArticleModal({
 
   const handleResetChat = () => {
     const greeting =
-      lang === 'bn'
+      articleLang === 'bn'
         ? 'আসসালামু আলাইকুম / নমস্কার! আমি রাডার এআই (Radar AI)। এই প্রতিবেদনটির প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে আপনার যেকোনো প্রশ্ন নিচে জিজ্ঞাসা করতে পারেন।'
         : 'Hello! I am Radar AI. Feel free to ask me anything about the background, implications, or future outlook related to this report.';
 
@@ -572,7 +580,7 @@ export function ArticleModal({
   const handleShare = () => {
     if (!article) return;
     const titleToShare =
-      lang === 'bn'
+      articleLang === 'bn'
         ? (translatedBn?.title || article.titleBn || article.title)
         : (translatedEn?.title || article.titleEn || article.title);
     const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}/?article=${article.id}` : article.canonicalUrl;
@@ -597,22 +605,22 @@ export function ArticleModal({
   };
 
   const analysis =
-    lang === 'bn'
+    articleLang === 'bn'
       ? (translatedBn?.analysis || article?.analysis)
       : (translatedEn?.analysis || article?.analysis);
 
   const displayTitle: string =
-    (lang === 'en'
+    (articleLang === 'en'
       ? (translatedEn?.title || article?.titleEn || (!/[\u0980-\u09FF]/.test(article?.title || '') ? article?.title : (article?.titleEn || article?.title || '')))
       : (translatedBn?.title || article?.titleBn || article?.title || '')) || '';
 
   const displaySummary: string =
-    (lang === 'en'
+    (articleLang === 'en'
       ? (translatedEn?.summary || article?.summaryEn || (!/[\u0980-\u09FF]/.test(article?.summary || '') ? article?.summary : (article?.summaryEn || article?.summary || '')))
       : (translatedBn?.summary || article?.summaryBn || article?.summary || '')) || '';
 
   const displayContent: string =
-    (lang === 'en'
+    (articleLang === 'en'
       ? (translatedEn?.content || article?.contentEn || (!/[\u0980-\u09FF]/.test(article?.content || '') ? article?.content : (article?.contentEn || article?.content || article?.summary || '')))
       : (translatedBn?.content || article?.content || article?.summary || '')) || '';
 
@@ -631,21 +639,21 @@ export function ArticleModal({
           icon: '💼',
           label:
             strategicQuestions[1]?.question ||
-            (lang === 'bn'
+            (articleLang === 'bn'
               ? `"${displayTitle.slice(0, 45)}..." - এর মূল প্রভাব কী?`
               : `What is the core impact of "${displayTitle.slice(0, 45)}..."?`),
         },
         {
           icon: '🔮',
           label:
-            lang === 'bn'
+            articleLang === 'bn'
               ? `"${displayTitle.slice(0, 45)}..." - এর ভবিষ্যৎ পরিস্থিতি কী?`
               : `What is the forward outlook for "${displayTitle.slice(0, 45)}..."?`,
         },
         {
           icon: '❓',
           label:
-            lang === 'bn'
+            articleLang === 'bn'
               ? 'প্রতিবেদনে কোন গুরুত্বপূর্ণ দিকগুলো এখনো স্পষ্ট নয়?'
               : 'What critical questions remain unanswered in this report?',
         },
@@ -655,28 +663,28 @@ export function ArticleModal({
       {
         icon: '💡',
         label:
-          lang === 'bn'
+          articleLang === 'bn'
             ? `"${displayTitle.slice(0, 45)}..." - এর মূল তাৎপর্য কী?`
             : `What is the core significance of "${displayTitle.slice(0, 45)}..."?`,
       },
       {
         icon: '💼',
         label:
-          lang === 'bn'
+          articleLang === 'bn'
             ? 'সংশ্লিষ্ট প্রতিষ্ঠান বা বাজারে এর কী প্রভাব পড়বে?'
             : 'How does this development impact relevant stakeholders?',
       },
       {
         icon: '🔮',
         label:
-          lang === 'bn'
+          articleLang === 'bn'
             ? 'আগামী ৩০-৬০ দিনে পরবর্তী কী ঘটতে পারে?'
             : 'What are the anticipated next steps in the next 30-60 days?',
       },
       {
         icon: '❓',
         label:
-          lang === 'bn'
+          articleLang === 'bn'
             ? 'প্রতিবেদনের বাইরে কী প্রেক্ষাপট জানা প্রয়োজন?'
             : 'What broader context is essential to understand this news?',
       },
@@ -706,7 +714,7 @@ export function ArticleModal({
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
                 <span>{article.topics[0].category.icon || '📌'}</span>
                 <span>
-                  {lang === 'en'
+                  {articleLang === 'en'
                     ? article.topics[0].category.nameEn
                     : (article.topics[0].category.nameBn || article.topics[0].category.nameEn)}
                 </span>
@@ -719,6 +727,47 @@ export function ArticleModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Article Specific Language Switcher */}
+            <div
+              className="flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200 shadow-2xs mr-1"
+              title="Article translation language"
+            >
+              <span className="hidden sm:inline-flex items-center gap-1 pl-2 pr-1 text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider select-none">
+                <Globe className="w-3 h-3 text-emerald-600" />
+                <span>Article:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setArticleLang('bn')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  articleLang === 'bn'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                }`}
+                title="Bengali version"
+              >
+                <span>বাং</span>
+                {isTranslating && articleLang === 'bn' && (
+                  <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setArticleLang('en')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  articleLang === 'en'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                }`}
+                title="English version"
+              >
+                <span>EN</span>
+                {isTranslating && articleLang === 'en' && (
+                  <Loader2 className="w-2.5 h-2.5 animate-spin text-emerald-400" />
+                )}
+              </button>
+            </div>
+
             {/* Save Dossier Button */}
             <button
               onClick={handleToggleSave}
@@ -727,7 +776,7 @@ export function ArticleModal({
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-700 shadow-2xs'
                   : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-600'
               }`}
-              title={saved ? (lang === 'bn' ? 'সংরক্ষিত রয়েছে' : 'Saved in Dossier') : (lang === 'bn' ? 'সংরক্ষণ করুন' : 'Save Dossier')}
+              title={saved ? 'Saved in Dossier' : 'Save Dossier'}
               aria-label="Save Dossier"
             >
               <Bookmark className={`w-4 h-4 ${saved ? 'fill-emerald-600' : ''}`} />
@@ -737,7 +786,7 @@ export function ArticleModal({
             <button
               onClick={handleShare}
               className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition-all cursor-pointer relative"
-              title={lang === 'bn' ? 'শেয়ার করুন' : 'Share'}
+              title="Share"
               aria-label="Share article"
             >
               {shareCopied ? (
@@ -747,7 +796,7 @@ export function ArticleModal({
               )}
               {shareCopied && (
                 <span className="absolute -bottom-8 right-0 bg-slate-900 text-white text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
-                  {lang === 'bn' ? 'লিংক কপি হয়েছে!' : 'Link copied!'}
+                  Link copied!
                 </span>
               )}
             </button>
@@ -773,7 +822,7 @@ export function ArticleModal({
           >
             <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
               <Compass className="w-3.5 h-3.5 text-slate-400" />
-              <span>{lang === 'bn' ? 'অনুচ্ছেদ:' : 'Jump to:'}</span>
+              <span>Jump to:</span>
             </span>
             <button
               onClick={() => scrollToSection('section-story', 'story')}
@@ -784,7 +833,7 @@ export function ArticleModal({
               }`}
             >
               <span>📄</span>
-              <span>{lang === 'bn' ? 'মূল প্রতিবেদন' : 'Full Story'}</span>
+              <span>Full Story</span>
             </button>
             <button
               onClick={() => scrollToSection('section-chat', 'chat')}
@@ -795,7 +844,7 @@ export function ArticleModal({
               }`}
             >
               <span>💬</span>
-              <span>{lang === 'bn' ? 'এআই আলোচনা' : 'Chat with Radar AI'}</span>
+              <span>Chat with Radar AI</span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             </button>
             {article.entities && article.entities.length > 0 && (
@@ -808,7 +857,7 @@ export function ArticleModal({
                 }`}
               >
                 <span>🏷️</span>
-                <span>{lang === 'bn' ? 'প্রাসঙ্গিক বিষয়' : 'Entities'}</span>
+                <span>Entities</span>
                 <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
                   activeSection === 'entities' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                 }`}>
@@ -829,7 +878,7 @@ export function ArticleModal({
             <div className="py-24 flex flex-col items-center justify-center">
               <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mb-4" />
               <p className="text-sm font-mono text-slate-500">
-                {lang === 'bn' ? 'গোয়েন্দা বিবরণী প্রস্তুত হচ্ছে...' : 'Loading intelligence dossier...'}
+                Loading intelligence dossier...
               </p>
             </div>
           ) : error && !article ? (
@@ -838,7 +887,7 @@ export function ArticleModal({
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <h2 className="text-lg font-black text-slate-900 mb-2">
-                {lang === 'bn' ? 'প্রতিবেদনটি পাওয়া যায়নি' : 'Article Not Found'}
+                Article Not Found
               </h2>
               <p className="text-xs text-slate-600 mb-6">{error}</p>
               <button
@@ -861,7 +910,7 @@ export function ArticleModal({
                   <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
                     <Clock className="w-3.5 h-3.5" />
                     <span>
-                      {new Date(article.publishedAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+                      {new Date(article.publishedAt).toLocaleDateString('en-US', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
@@ -909,7 +958,7 @@ export function ArticleModal({
                       rel="noopener noreferrer"
                       className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 backdrop-blur-md text-slate-200 hover:text-white text-xs font-semibold border border-white/10 transition-all shadow-sm"
                     >
-                      <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
+                      <span>Read on {article.source.name}</span>
                       <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
                     </a>
                   </div>
@@ -927,9 +976,7 @@ export function ArticleModal({
                     <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono shadow-2xs">
                       <Loader2 className="w-4 h-4 animate-spin shrink-0 text-emerald-600" />
                       <span>
-                        {lang === 'bn'
-                          ? 'রাডার এআই সম্পূর্ণ প্রতিবেদনটি বাংলায় সমৃদ্ধ ও প্রস্তুত করছে...'
-                          : 'Radar AI is generating the comprehensive dispatch...'}
+                        Radar AI is generating the comprehensive dispatch...
                       </span>
                     </div>
                   )}
@@ -992,9 +1039,7 @@ export function ArticleModal({
                   <div className="flex items-center gap-2 text-xs text-slate-700">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span className="font-medium">
-                      {lang === 'bn'
-                        ? 'প্রতিবেদন পাঠ সম্পন্ন হয়েছে। নিচে রাডার এআই-এর সাথে সরাসরি আলোচনা করুন।'
-                        : 'Dispatch read complete. Chat with Radar AI below on any aspect of this report.'}
+                      Dispatch read complete. Chat with Radar AI below on any aspect of this report.
                     </span>
                   </div>
                   <button
@@ -1002,7 +1047,7 @@ export function ArticleModal({
                     className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
                   >
                     <Bot className="w-3.5 h-3.5" />
-                    <span>{lang === 'bn' ? 'এআই-কে প্রশ্ন করুন' : 'Chat with Radar AI'}</span>
+                    <span>Chat with Radar AI</span>
                   </button>
                 </div>
               </section>
@@ -1020,7 +1065,7 @@ export function ArticleModal({
                     <div>
                       <div className="flex items-center gap-2">
                         <h4 className="font-bold text-sm sm:text-base text-slate-900">
-                          {lang === 'bn' ? 'রাডার এআই-এর সাথে আলোচনা' : 'Chat with Radar AI'}
+                          Chat with Radar AI
                         </h4>
                         <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[10px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1028,9 +1073,7 @@ export function ArticleModal({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 font-normal">
-                        {lang === 'bn'
-                          ? 'এই সংবাদের প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে প্রশ্ন করুন'
-                          : 'Ask questions about context, implications, or future projections of this dispatch'}
+                        Ask questions about context, implications, or future projections of this dispatch
                       </p>
                     </div>
                   </div>
@@ -1039,10 +1082,10 @@ export function ArticleModal({
                     <button
                       onClick={handleResetChat}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer shadow-2xs"
-                      title={lang === 'bn' ? 'নতুন করে শুরু করুন' : 'Reset Conversation'}
+                      title="Reset Conversation"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{lang === 'bn' ? 'নতুন আলোচনা' : 'New Chat'}</span>
+                      <span className="hidden sm:inline">New Chat</span>
                     </button>
                   </div>
                 </div>
@@ -1068,9 +1111,7 @@ export function ArticleModal({
                       >
                         <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-70">
                           <span className="font-bold">
-                            {msg.role === 'user'
-                              ? (lang === 'bn' ? 'আপনি' : 'You')
-                              : 'Radar AI'}
+                            {msg.role === 'user' ? 'You' : 'Radar AI'}
                           </span>
                           <span className="font-mono">{msg.timestamp}</span>
                         </div>
@@ -1090,10 +1131,10 @@ export function ArticleModal({
                             <div className="flex items-center justify-between">
                               <span className="text-[11px] font-mono font-semibold text-slate-500 flex items-center gap-1.5">
                                 <Sparkles className="w-3 h-3 text-emerald-600" />
-                                <span>{lang === 'bn' ? 'সংবাদ-নির্দিষ্ট প্রশ্নসমূহ:' : 'Article-specific inquiries:'}</span>
+                                <span>Article-specific inquiries:</span>
                               </span>
                               <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                {lang === 'bn' ? 'ডাইনামিক অন্তর্দৃষ্টি' : 'Article Grounded'}
+                                Article Grounded
                               </span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1123,12 +1164,12 @@ export function ArticleModal({
                               {copiedMessageId === msg.id ? (
                                 <>
                                   <Check className="w-3 h-3 text-emerald-600" />
-                                  <span className="text-emerald-600">{lang === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
+                                  <span className="text-emerald-600">Copied</span>
                                 </>
                               ) : (
                                 <>
                                   <Copy className="w-3 h-3" />
-                                  <span>{lang === 'bn' ? 'কপি' : 'Copy'}</span>
+                                  <span>Copy</span>
                                 </>
                               )}
                             </button>
@@ -1151,9 +1192,7 @@ export function ArticleModal({
                       <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-600 text-xs flex items-center gap-2.5 shadow-2xs">
                         <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
                         <span className="font-mono">
-                          {lang === 'bn'
-                            ? 'রাডার এআই প্রতিবেদনটি বিশ্লেষণ করছে...'
-                            : 'Radar AI is analyzing and synthesizing answer...'}
+                          Radar AI is analyzing and synthesizing answer...
                         </span>
                       </div>
                     </div>
@@ -1175,11 +1214,7 @@ export function ArticleModal({
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                      placeholder={
-                        lang === 'bn'
-                          ? 'এই প্রতিবেদন বা এর জাতীয় প্রভাব নিয়ে যেকোনো প্রশ্ন লিখুন...'
-                          : 'Ask anything about this report, key implications or impact...'
-                      }
+                      placeholder="Ask anything about this report, key implications or impact..."
                       disabled={isChatLoading}
                       className="flex-1 px-3 py-2 bg-transparent text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none disabled:opacity-60"
                     />
@@ -1202,16 +1237,14 @@ export function ArticleModal({
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <>
-                          <span>{lang === 'bn' ? 'পাঠান' : 'Send'}</span>
+                          <span>Send</span>
                           <Send className="w-3.5 h-3.5" />
                         </>
                       )}
                     </button>
                   </div>
                   <div className="px-2 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span>
-                      {lang === 'bn' ? 'পাঠাতে Enter ↵ চাপুন' : 'Press Enter ↵ to send'}
-                    </span>
+                    <span>Press Enter ↵ to send</span>
                     <span>Radar AI Grounded Engine</span>
                   </div>
                 </form>
@@ -1242,7 +1275,7 @@ export function ArticleModal({
               {/* ─── Source Attribution ───────────────────────────────────────── */}
               <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 mb-6">
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-400 font-mono text-[11px]">{lang === 'bn' ? 'উৎস প্রকাশনা:' : 'Source:'}</span>
+                  <span className="text-slate-400 font-mono text-[11px]">Source:</span>
                   <span className="font-bold text-slate-800">{article.source.name}</span>
                   {article.source.domain && (
                     <span className="text-slate-400 font-mono text-[11px]">({article.source.domain})</span>
@@ -1254,7 +1287,7 @@ export function ArticleModal({
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 text-slate-600 hover:text-emerald-700 font-medium text-xs transition-colors"
                 >
-                  <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
+                  <span>Read on {article.source.name}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -1291,7 +1324,7 @@ export function ArticleModal({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-all cursor-pointer"
                 >
-                  {lang === 'bn' ? 'বন্ধ করুন' : 'Close Modal'}
+                  Close Modal
                 </button>
               </div>
             </article>

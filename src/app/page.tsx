@@ -406,17 +406,13 @@ export default function Home() {
               <div className="max-w-xl">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-mono font-bold mb-2">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{lang === 'bn' ? 'বাংলাদেশের জন্য গতিশীল গোয়েন্দা রাডার' : 'DYNAMIC INTELLIGENCE RADAR FOR BANGLADESH'}</span>
+                  <span>DYNAMIC INTELLIGENCE RADAR FOR BANGLADESH</span>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  {lang === 'bn'
-                    ? 'বাংলাদেশের জাতীয় সংবাদ আপনার ক্যারিয়ার ও ব্যবসায়ের জন্য কী অর্থ বহন করে তা জানুন।'
-                    : 'Understand what Bangladesh news means for your business & career.'}
+                  Understand what Bangladesh news means for your business & career.
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  {lang === 'bn'
-                    ? 'বাংলাদেশের শীর্ষ জাতীয় সংবাদপত্র এবং কেন্দ্রীয় নথির ওপর ভিত্তি করে ৬টি মৌলিক প্রশ্নের তাৎক্ষণিক বিশ্লেষণ: কী ঘটেছে, কেন ঘটেছে, গুরুত্ব কী, ব্যবসায়ের প্রভাব, ভবিষ্যৎ পূর্বাভাস এবং যেসব সূচকে চোখ রাখবেন।'
-                    : "Real-time dynamic synthesis of Bangladesh's leading newspapers and official records into 6 direct answers: what happened, why, why it matters, career impact, predictions, and evidence to monitor."}
+                  Real-time dynamic synthesis of Bangladesh&apos;s leading newspapers and official records into 6 direct answers: what happened, why, why it matters, career impact, predictions, and evidence to monitor.
                 </p>
               </div>
 
@@ -424,7 +420,7 @@ export default function Home() {
                 href="/onboarding"
                 className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wide uppercase transition-all shadow-sm shrink-0 flex items-center gap-2"
               >
-                <span>{lang === 'bn' ? 'রাডার নিয়ন্ত্রণ' : 'Calibrate Radar'}</span>
+                <span>Calibrate Radar</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -458,13 +454,11 @@ export default function Home() {
                   <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                     <span>{t('aiRadarActive')}</span>
                     <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
-                      {lang === 'bn' ? 'লাইভ' : 'LIVE'}
+                      LIVE
                     </span>
                   </h3>
                   <p className="text-[11px] text-slate-600">
-                    {lang === 'bn'
-                      ? 'আপনার নির্বাচিত খাতের উপর ভিত্তি করে এআই যাচাইকৃত জাতীয় সংবাদ নির্বাচন করছে।'
-                      : 'AI automatically surfaces news from verified national publishers matching your interests.'}
+                    AI automatically surfaces news from verified national publishers matching your interests.
                   </p>
                 </div>
               </div>
@@ -485,11 +479,11 @@ export default function Home() {
                   <Search className="w-3.5 h-3.5" />
                 </div>
                 <span className="truncate">
-                  {lang === 'bn' ? 'অনুসন্ধানের ফলাফল:' : 'Showing results for'}{' '}
+                  Showing results for{' '}
                   <span className="font-bold underline text-emerald-900">&ldquo;{searchQuery}&rdquo;</span>
                   {!isLoading && (
                     <span className="text-slate-500 font-mono text-[11px] ml-1.5 font-normal">
-                      ({articles.length} {lang === 'bn' ? 'টি পাওয়া গেছে' : articles.length === 1 ? 'report' : 'reports'})
+                      ({articles.length} {articles.length === 1 ? 'report' : 'reports'})
                     </span>
                   )}
                 </span>
@@ -498,7 +492,7 @@ export default function Home() {
                 onClick={() => handleSearch('')}
                 className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-bold text-[11px] transition-colors shrink-0 cursor-pointer shadow-2xs"
               >
-                {lang === 'bn' ? 'অনুসন্ধান মুছুন ✕' : 'Clear Search ✕'}
+                Clear Search ✕
               </button>
             </div>
           )}
@@ -516,32 +510,26 @@ export default function Home() {
                 <>
                   <Search className="w-8 h-8 text-slate-400 mx-auto mb-3" />
                   <h3 className="font-bold text-slate-800 text-sm">
-                    {lang === 'bn'
-                      ? `"${searchQuery}" এর জন্য কোনো গোয়েন্দা প্রতিবেদন পাওয়া যায়নি`
-                      : `No intelligence reports found for "${searchQuery}"`}
+                    No intelligence reports found for &ldquo;{searchQuery}&rdquo;
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    {lang === 'bn'
-                      ? 'বানান পরীক্ষা করুন অথবা অর্থনীতি, ক্রিকেট, রাজনীতি বা পোশাক খাত দিয়ে অনুসন্ধান করুন।'
-                      : 'Try checking for typos or searching with broader keywords like economy, cricket, politics, or RMG.'}
+                    Try checking for typos or searching with broader keywords like economy, cricket, politics, or RMG.
                   </p>
                   <button
                     onClick={() => handleSearch('')}
                     className="mt-4 px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-emerald-700 transition-colors cursor-pointer"
                   >
-                    {lang === 'bn' ? 'রিসেট করে ফিডে ফিরুন' : 'Reset & Return to Live Feed'}
+                    Reset & Return to Live Feed
                   </button>
                 </>
               ) : activeFilter === 'saved' ? (
                 <>
                   <Bookmark className="w-8 h-8 text-emerald-600 fill-emerald-100 mx-auto mb-3" />
                   <h3 className="font-bold text-slate-800 text-sm">
-                    {lang === 'bn' ? 'কোনো সংবাদ সংরক্ষিত নেই' : 'No saved news articles yet'}
+                    No saved news articles yet
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    {lang === 'bn'
-                      ? 'আপনার ব্যক্তিগত সংগ্রহে রাখতে যেকোনো সংবাদ কার্ডের বুকমার্ক আইকনে ক্লিক করুন।'
-                      : 'Click the bookmark icon on any news card to save it into your personal intelligence dossier.'}
+                    Click the bookmark icon on any news card to save it into your personal intelligence dossier.
                   </p>
                   <button
                     onClick={() => setActiveFilter('all')}
@@ -579,14 +567,12 @@ export default function Home() {
                 {isLoadingMore && (
                   <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-mono text-slate-600 animate-pulse">
                     <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
-                    <span>
-                      {lang === 'bn' ? 'আরও গোয়েন্দা প্রতিবেদন লোড হচ্ছে...' : 'Loading more intelligence dispatches...'}
-                    </span>
+                    <span>Loading more intelligence dispatches...</span>
                   </div>
                 )}
                 {!hasMore && articles.length > 0 && (
                   <div className="py-6 text-center text-xs font-mono text-slate-400 border-t border-slate-100 w-full mt-2">
-                    {lang === 'bn' ? '✓ সাম্প্রতিক সব গোয়েন্দা প্রতিবেদন দেখা হয়েছে' : '✓ You are completely caught up with the latest intelligence'}
+                    ✓ You are completely caught up with the latest intelligence
                   </div>
                 )}
               </div>
@@ -618,7 +604,7 @@ export default function Home() {
                   >
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
-                        {lang === 'bn' ? (idx + 1).toLocaleString('bn-BD') : idx + 1}.{' '}
+                        {idx + 1}.{' '}
                         {lang === 'bn'
                           ? story.titleBn || story.title
                           : story.titleEn || (!/[\u0980-\u09FF]/.test(story.title) ? story.title : (story.titleBn || story.title))}
@@ -641,7 +627,7 @@ export default function Home() {
                 ))
               ) : (
                 <div className="text-slate-400 text-xs py-2">
-                  {lang === 'bn' ? 'নজরদারির তথ্য লোড হচ্ছে...' : 'Loading live watch items...'}
+                  Loading live watch items...
                 </div>
               )}
             </div>
@@ -659,21 +645,15 @@ export default function Home() {
             <div className="text-[11px] text-slate-800 space-y-2 font-mono font-medium">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                <span>
-                  {lang === 'bn' ? 'বৈদেশিক মুদ্রার রিজার্ভ ➔ কাঁচামাল আমদানি এলসি' : 'Forex Reserves ➔ Raw Material LCs'}
-                </span>
+                <span>Forex Reserves ➔ Raw Material LCs</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-sky-600" />
-                <span>
-                  {lang === 'bn' ? 'বন্দর কন্টেইনার জট হ্রাস ➔ পোশাক রপ্তানির সময় সাশ্রয়' : 'Port Fast-Dwell ➔ RMG Lead Time Slashed'}
-                </span>
+                <span>Port Fast-Dwell ➔ RMG Lead Time Slashed</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-600" />
-                <span>
-                  {lang === 'bn' ? 'জাতীয় শুল্ক পরিবর্তন ➔ সাপ্লাই চেইন মুনাফার প্রভাব' : 'National Tariff Shifts ➔ Supply Chain Margins'}
-                </span>
+                <span>National Tariff Shifts ➔ Supply Chain Margins</span>
               </div>
             </div>
           </div>
@@ -684,12 +664,10 @@ export default function Home() {
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>
-                    {lang === 'bn' ? `পর্যবেক্ষণাধীন সংবাদ উৎস (${sources.length})` : `Monitored Sources (${sources.length})`}
-                  </span>
+                  <span>Monitored Sources ({sources.length})</span>
                 </span>
                 <Link href="/admin/sources" className="text-xs text-emerald-700 hover:text-emerald-800 font-bold hover:underline">
-                  {lang === 'bn' ? 'সব দেখুন' : 'View All'}
+                  View All
                 </Link>
               </div>
               <div className="space-y-2 text-xs">

@@ -23,7 +23,7 @@ interface DynamicIndicator {
 }
 
 export function MacroStrip() {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const [indicators, setIndicators] = useState<DynamicIndicator[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -87,7 +87,7 @@ export function MacroStrip() {
           ) : (
             indicators.map((item) => {
               const Icon = getIcon(item.category);
-              const displayName = lang === 'bn' && item.nameBn ? item.nameBn : item.name;
+              const displayName = item.name;
               return (
                 <a
                   key={item.slug}

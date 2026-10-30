@@ -188,16 +188,14 @@ export default function SavedArticlesClient() {
                   <div className="flex items-center gap-2">
                     <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
                       <Bookmark className="w-6 h-6 text-emerald-600 fill-emerald-100" />
-                      <span>{lang === 'en' ? 'Saved News Dossiers' : 'সংরক্ষিত গোয়েন্দা ও সংবাদ'}</span>
+                      <span>Saved News Dossiers</span>
                     </h1>
                     <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                       {filteredArticles.length}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {lang === 'en'
-                      ? 'Your curated repository of strategic Bangladesh intelligence, articles, and foresight.'
-                      : 'আপনার ব্যক্তিগতভাবে বুকমার্ক করা কৌশলগত বিশ্লেষণ ও পূর্বাভাস ফাইল।'}
+                    Your curated repository of strategic Bangladesh intelligence, articles, and foresight.
                   </p>
                 </div>
               </div>
@@ -208,7 +206,7 @@ export default function SavedArticlesClient() {
                   className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors flex items-center gap-1.5 shadow-2xs"
                 >
                   <Compass className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{lang === 'en' ? 'Explore Radar' : 'লাইভ রাডার'}</span>
+                  <span>Explore Radar</span>
                 </Link>
               </div>
             </div>
@@ -250,7 +248,7 @@ export default function SavedArticlesClient() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={lang === 'en' ? 'Search within your saved news...' : 'সংরক্ষিত সংবাদের মাঝে খুঁজুন...'}
+                    placeholder="Search within your saved news..."
                     className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
                   />
                   {searchQuery && (

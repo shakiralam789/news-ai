@@ -43,8 +43,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   };
 
   const t = (key: keyof typeof TRANSLATIONS.en): string => {
-    const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    return dict[key] || TRANSLATIONS.en[key] || String(key);
+    return TRANSLATIONS.en[key] || String(key);
   };
 
   return (
