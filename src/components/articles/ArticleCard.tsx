@@ -111,7 +111,7 @@ export function ArticleCard({
               className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-950/75 backdrop-blur-md text-slate-200 hover:text-white text-[11px] font-medium border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity"
               title="Open verified article on publisher site"
             >
-              <span>{lang === 'bn' ? `${article.source.name}-এ যাচাই করুন` : `Verify on ${article.source.name}`}</span>
+              <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
               <ExternalLink className="w-3 h-3 text-emerald-400" />
             </a>
           </div>

@@ -26,6 +26,7 @@ import {
   User,
   Copy,
   MessageSquare,
+  RotateCcw,
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
@@ -74,6 +75,7 @@ export function ArticleModal({
 
   // AI Strategic Analysis: 2 News-Specific Questions & Answers
   const [strategicQuestions, setStrategicQuestions] = useState<Array<{ question: string; answer: string }>>([]);
+  const [suggestedInquiries, setSuggestedInquiries] = useState<string[]>([]);
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
 
   // Grounded Interactive AI Chat
@@ -86,10 +88,35 @@ export function ArticleModal({
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<'story' | 'chat' | 'entities'>('story');
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatInputRef = useRef<HTMLInputElement>(null);
 
   const modalRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Scroll spy to update activeSection when user scrolls modal content
+  const handleModalScroll = () => {
+    if (!contentRef.current) return;
+    const containerTop = contentRef.current.getBoundingClientRect().top;
+
+    const sections: Array<{ id: string; key: 'story' | 'chat' | 'entities' }> = [
+      { id: 'section-story', key: 'story' },
+      { id: 'section-chat', key: 'chat' },
+      { id: 'section-entities', key: 'entities' },
+    ];
+
+    for (let i = sections.length - 1; i >= 0; i--) {
+      const el = document.getElementById(sections[i].id);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top - containerTop <= 180) {
+          setActiveSection(sections[i].key);
+          break;
+        }
+      }
+    }
+  };
 
   // Sync saved state from props
   useEffect(() => {
@@ -329,6 +356,7 @@ export function ArticleModal({
   useEffect(() => {
     if (!articleId || !isOpen) {
       setStrategicQuestions([]);
+      setSuggestedInquiries([]);
       return;
     }
 
@@ -336,12 +364,18 @@ export function ArticleModal({
     setIsLoadingQuestions(true);
 
     api
-      .get<{ questions: Array<{ question: string; answer: string }> }>(
-        `/articles/${articleId}/strategic-questions?lang=${lang}`,
-      )
+      .get<{
+        questions: Array<{ question: string; answer: string }>;
+        suggestedInquiries?: string[];
+      }>(`/articles/${articleId}/strategic-questions?lang=${lang}`)
       .then((res) => {
-        if (isMounted && res?.questions) {
-          setStrategicQuestions(res.questions);
+        if (isMounted && res) {
+          if (res.questions) {
+            setStrategicQuestions(res.questions);
+          }
+          if (res.suggestedInquiries && Array.isArray(res.suggestedInquiries)) {
+            setSuggestedInquiries(res.suggestedInquiries);
+          }
         }
       })
       .catch((err) => {
@@ -449,6 +483,74 @@ export function ArticleModal({
     }
   };
 
+  const scrollToSection = (sectionId: string, sectionKey: 'story' | 'chat' | 'entities') => {
+    setActiveSection(sectionKey);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (sectionKey === 'chat') {
+        setTimeout(() => {
+          chatInputRef.current?.focus();
+        }, 350);
+      }
+    }
+  };
+
+  const handleResetChat = () => {
+    const greeting =
+      lang === 'bn'
+        ? 'আসসালামু আলাইকুম / নমস্কার! আমি রাডার এআই (Radar AI)। এই প্রতিবেদনটির প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে আপনার যেকোনো প্রশ্ন নিচে জিজ্ঞাসা করতে পারেন।'
+        : 'Hello! I am Radar AI. Feel free to ask me anything about the background, implications, or future outlook related to this report.';
+
+    setChatMessages([
+      {
+        id: 'welcome',
+        role: 'assistant',
+        content: greeting,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+  };
+
+  // Helper to cleanly render AI responses with markdown formatting (bold, bullet points)
+  const renderFormattedMessage = (content: string) => {
+    const lines = content.split('\n');
+    return (
+      <div className="space-y-1.5 text-xs sm:text-sm leading-relaxed">
+        {lines.map((line, idx) => {
+          const trimmed = line.trim();
+          if (!trimmed) return <div key={idx} className="h-1" />;
+
+          const isBullet = trimmed.startsWith('•') || trimmed.startsWith('- ') || trimmed.startsWith('* ');
+          const cleanLine = isBullet ? trimmed.replace(/^[•\-\*]\s*/, '') : trimmed;
+
+          const parts = cleanLine.split(/(\*\*.*?\*\*)/g);
+          const parsed = parts.map((part, pIdx) => {
+            if (part.startsWith('**') && part.endsWith('**')) {
+              return (
+                <strong key={pIdx} className="font-semibold text-slate-900">
+                  {part.slice(2, -2)}
+                </strong>
+              );
+            }
+            return part;
+          });
+
+          if (isBullet) {
+            return (
+              <div key={idx} className="flex items-start gap-2 pl-1 py-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-2 shrink-0" />
+                <div className="flex-1">{parsed}</div>
+              </div>
+            );
+          }
+
+          return <p key={idx}>{parsed}</p>;
+        })}
+      </div>
+    );
+  };
+
   if (!isOpen || !articleId) return null;
 
   const handleToggleSave = async () => {
@@ -499,20 +601,87 @@ export function ArticleModal({
       ? (translatedBn?.analysis || article?.analysis)
       : (translatedEn?.analysis || article?.analysis);
 
-  const displayTitle =
-    lang === 'en'
+  const displayTitle: string =
+    (lang === 'en'
       ? (translatedEn?.title || article?.titleEn || (!/[\u0980-\u09FF]/.test(article?.title || '') ? article?.title : (article?.titleEn || article?.title || '')))
-      : (translatedBn?.title || article?.titleBn || article?.title || '');
+      : (translatedBn?.title || article?.titleBn || article?.title || '')) || '';
 
-  const displaySummary =
-    lang === 'en'
+  const displaySummary: string =
+    (lang === 'en'
       ? (translatedEn?.summary || article?.summaryEn || (!/[\u0980-\u09FF]/.test(article?.summary || '') ? article?.summary : (article?.summaryEn || article?.summary || '')))
-      : (translatedBn?.summary || article?.summaryBn || article?.summary || '');
+      : (translatedBn?.summary || article?.summaryBn || article?.summary || '')) || '';
 
   const displayContent: string =
     (lang === 'en'
       ? (translatedEn?.content || article?.contentEn || (!/[\u0980-\u09FF]/.test(article?.content || '') ? article?.content : (article?.contentEn || article?.content || article?.summary || '')))
       : (translatedBn?.content || article?.content || article?.summary || '')) || '';
+
+  const activeSuggestedInquiries = (() => {
+    const icons = ['💡', '💼', '🔮', '❓'];
+    if (suggestedInquiries && suggestedInquiries.length > 0) {
+      return suggestedInquiries.map((q, idx) => ({
+        icon: icons[idx % icons.length],
+        label: q,
+      }));
+    }
+    if (strategicQuestions && strategicQuestions.length > 0) {
+      return [
+        { icon: '💡', label: strategicQuestions[0].question },
+        {
+          icon: '💼',
+          label:
+            strategicQuestions[1]?.question ||
+            (lang === 'bn'
+              ? `"${displayTitle.slice(0, 45)}..." - এর মূল প্রভাব কী?`
+              : `What is the core impact of "${displayTitle.slice(0, 45)}..."?`),
+        },
+        {
+          icon: '🔮',
+          label:
+            lang === 'bn'
+              ? `"${displayTitle.slice(0, 45)}..." - এর ভবিষ্যৎ পরিস্থিতি কী?`
+              : `What is the forward outlook for "${displayTitle.slice(0, 45)}..."?`,
+        },
+        {
+          icon: '❓',
+          label:
+            lang === 'bn'
+              ? 'প্রতিবেদনে কোন গুরুত্বপূর্ণ দিকগুলো এখনো স্পষ্ট নয়?'
+              : 'What critical questions remain unanswered in this report?',
+        },
+      ];
+    }
+    return [
+      {
+        icon: '💡',
+        label:
+          lang === 'bn'
+            ? `"${displayTitle.slice(0, 45)}..." - এর মূল তাৎপর্য কী?`
+            : `What is the core significance of "${displayTitle.slice(0, 45)}..."?`,
+      },
+      {
+        icon: '💼',
+        label:
+          lang === 'bn'
+            ? 'সংশ্লিষ্ট প্রতিষ্ঠান বা বাজারে এর কী প্রভাব পড়বে?'
+            : 'How does this development impact relevant stakeholders?',
+      },
+      {
+        icon: '🔮',
+        label:
+          lang === 'bn'
+            ? 'আগামী ৩০-৬০ দিনে পরবর্তী কী ঘটতে পারে?'
+            : 'What are the anticipated next steps in the next 30-60 days?',
+      },
+      {
+        icon: '❓',
+        label:
+          lang === 'bn'
+            ? 'প্রতিবেদনের বাইরে কী প্রেক্ষাপট জানা প্রয়োজন?'
+            : 'What broader context is essential to understand this news?',
+      },
+    ];
+  })();
 
   return (
     <div
@@ -596,8 +765,66 @@ export function ArticleModal({
           </div>
         </header>
 
+        {/* ─── Quick Jump Navigation Bar ────────────────────────────────────── */}
+        {article && (
+          <nav
+            aria-label="Modal section navigation"
+            className="px-5 sm:px-8 py-2.5 bg-slate-50/95 border-b border-slate-200/70 flex items-center gap-2 overflow-x-auto text-xs shrink-0 z-10 backdrop-blur-xs shadow-2xs"
+          >
+            <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+              <Compass className="w-3.5 h-3.5 text-slate-400" />
+              <span>{lang === 'bn' ? 'অনুচ্ছেদ:' : 'Jump to:'}</span>
+            </span>
+            <button
+              onClick={() => scrollToSection('section-story', 'story')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                activeSection === 'story'
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span>📄</span>
+              <span>{lang === 'bn' ? 'মূল প্রতিবেদন' : 'Full Story'}</span>
+            </button>
+            <button
+              onClick={() => scrollToSection('section-chat', 'chat')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                activeSection === 'chat'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200'
+              }`}
+            >
+              <span>💬</span>
+              <span>{lang === 'bn' ? 'এআই আলোচনা' : 'Chat with Radar AI'}</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            </button>
+            {article.entities && article.entities.length > 0 && (
+              <button
+                onClick={() => scrollToSection('section-entities', 'entities')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                  activeSection === 'entities'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span>🏷️</span>
+                <span>{lang === 'bn' ? 'প্রাসঙ্গিক বিষয়' : 'Entities'}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                  activeSection === 'entities' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {article.entities.length}
+                </span>
+              </button>
+            )}
+          </nav>
+        )}
+
         {/* ─── Scrollable Modal Body ─────────────────────────────────────────── */}
-        <div ref={contentRef} className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-6">
+        <div
+          ref={contentRef}
+          onScroll={handleModalScroll}
+          className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-8 scroll-smooth"
+        >
           {isLoading && !article ? (
             <div className="py-24 flex flex-col items-center justify-center">
               <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mb-4" />
@@ -623,72 +850,76 @@ export function ArticleModal({
             </div>
           ) : article ? (
             <article>
-              {/* Publisher & Metadata Ribbon */}
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-slate-900 text-sm">{article.source.name}</span>
-                </div>
-
-                <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>
-                    {new Date(article.publishedAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-              </div>
-
-              {/* Headline */}
-              <h1
-                id="modal-article-title"
-                className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug mb-4"
-              >
-                {displayTitle}
-              </h1>
-
-              {/* Executive Summary Callout */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 mb-5 text-sm sm:text-base leading-relaxed text-slate-700 font-normal">
-                <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-emerald-800 block mb-1">
-                  {t('executiveTakeaway')}
-                </span>
-                <p>{displaySummary}</p>
-              </div>
-
-              {/* Cover Image Banner */}
-              {article.imageUrl && !imgError && (
-                <div className="relative w-full aspect-[16/9] max-h-96 mb-6 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-xs group">
-                  <img
-                    src={article.imageUrl}
-                    alt={displayTitle}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-contain"
-                    onError={() => setImgError(true)}
-                  />
-                  <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md text-white text-xs font-medium border border-white/10 pointer-events-none">
-                    <Camera className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{article.source.name} {t('coverPhotoBadge')}</span>
+              {/* ─── Section: Story Header & Body ──────────────────────────────── */}
+              <div id="section-story" className="scroll-mt-4">
+                {/* Publisher & Metadata Ribbon */}
+                <div className="flex flex-wrap items-center justify-between gap-3 text-xs mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-slate-900 text-sm">{article.source.name}</span>
                   </div>
-                  <a
-                    href={article.canonicalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 backdrop-blur-md text-slate-200 hover:text-white text-xs font-semibold border border-white/10 transition-all shadow-sm"
-                  >
-                    <span>{lang === 'bn' ? `${article.source.name}-এ যাচাই করুন` : `Verify on ${article.source.name}`}</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
-                  </a>
+
+                  <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>
+                      {new Date(article.publishedAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
                 </div>
-              )}
+
+                {/* Headline */}
+                <h1
+                  id="modal-article-title"
+                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug mb-4"
+                >
+                  {displayTitle}
+                </h1>
+
+                {/* Executive Summary Callout */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border-l-4 border-emerald-500 border-t border-r border-b border-emerald-100/70 mb-6 text-sm sm:text-base leading-relaxed text-slate-800">
+                  <div className="flex items-center gap-1.5 text-emerald-800 font-mono font-bold text-xs uppercase tracking-wider mb-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{t('executiveTakeaway')}</span>
+                  </div>
+                  <p className="font-medium text-slate-800 leading-relaxed">{displaySummary}</p>
+                </div>
+
+                {/* Cover Image Banner */}
+                {article.imageUrl && !imgError && (
+                  <div className="relative w-full aspect-[16/9] max-h-96 mb-6 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-xs group">
+                    <img
+                      src={article.imageUrl}
+                      alt={displayTitle}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain"
+                      onError={() => setImgError(true)}
+                    />
+                    <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md text-white text-xs font-medium border border-white/10 pointer-events-none">
+                      <Camera className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>{article.source.name} {t('coverPhotoBadge')}</span>
+                    </div>
+                    <a
+                      href={article.canonicalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 backdrop-blur-md text-slate-200 hover:text-white text-xs font-semibold border border-white/10 transition-all shadow-sm"
+                    >
+                      <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                    </a>
+                  </div>
+                )}
 
               {/* ─── Full Story Body ───────────────────────────────────────────── */}
-              <section className="mb-8 pt-2">
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-slate-400 mb-4">
-                  {t('fullReport')}
+              <section className="mb-6 pt-2">
+                <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-slate-400 mb-4 flex items-center gap-2">
+                  <span>📄</span>
+                  <span>{t('fullReport')}</span>
                 </h3>
 
                 <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
@@ -755,256 +986,237 @@ export function ArticleModal({
                     ));
                   })()}
                 </div>
-              </section>
 
-              {/* ─── AI Strategic Analysis: 2 News-Specific Inquiries & Takeaways ──── */}
-              <section className="mb-8 pt-8 border-t border-slate-200">
-                <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-teal-50/30 to-white p-5 sm:p-6 shadow-xs mb-8">
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-emerald-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
-                        <Sparkles className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
-                          <span>
-                            {lang === 'bn'
-                              ? 'এআই কৌশলগত অন্তর্দৃষ্টি: ২টি মূল প্রশ্ন ও বিশ্লেষণ'
-                              : 'AI Strategic Analysis: 2 Key Critical Inquiries'}
-                          </span>
-                        </h3>
-                        <p className="text-xs text-slate-500 font-mono">
-                          {lang === 'bn'
-                            ? 'এই সংবাদের বিশেষ প্রেক্ষাপট ও ভবিষ্যৎ পরিণতির ওপর ভিত্তি করে রাডার এআই-এর বিশ্লেষণ'
-                            : 'Context-aware critical inquiries analyzed by Radar AI specifically for this dispatch'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-[11px] font-mono font-bold">
-                      <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                      <span>{lang === 'bn' ? 'সংবাদ-নির্দিষ্ট বিশ্লেষণ' : 'Dispatch-Grounded'}</span>
+                {/* Story Read Complete Action Ribbon */}
+                <div className="mt-8 pt-5 border-t border-slate-200/90 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70">
+                  <div className="flex items-center gap-2 text-xs text-slate-700">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="font-medium">
+                      {lang === 'bn'
+                        ? 'প্রতিবেদন পাঠ সম্পন্ন হয়েছে। নিচে রাডার এআই-এর সাথে সরাসরি আলোচনা করুন।'
+                        : 'Dispatch read complete. Chat with Radar AI below on any aspect of this report.'}
                     </span>
                   </div>
+                  <button
+                    onClick={() => scrollToSection('section-chat', 'chat')}
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+                  >
+                    <Bot className="w-3.5 h-3.5" />
+                    <span>{lang === 'bn' ? 'এআই-কে প্রশ্ন করুন' : 'Chat with Radar AI'}</span>
+                  </button>
+                </div>
+              </section>
+            </div>
 
-                  {isLoadingQuestions ? (
-                    <div className="space-y-4 py-4">
-                      <div className="flex items-center gap-3 p-4 rounded-xl bg-white/80 border border-emerald-100 text-emerald-800 text-xs font-mono shadow-2xs animate-pulse">
-                        <Loader2 className="w-4 h-4 animate-spin text-emerald-600 shrink-0" />
-                        <span>
-                          {lang === 'bn'
-                            ? 'রাডার এআই সংবাদটি বিশ্লেষণ করে দুটি কৌশলগত প্রশ্ন ও উত্তর তৈরি করছে...'
-                            : 'Radar AI is analyzing the dispatch to synthesize 2 contextual inquiries...'}
+            {/* ─── Grounded Conversational AI Chat Box ─────────────────────── */}
+            <section id="section-chat" className="mb-10 pt-2 scroll-mt-6">
+              <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                {/* Chat Header */}
+                <div className="px-5 py-4 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs shrink-0">
+                      <Bot className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-bold text-sm sm:text-base text-slate-900">
+                          {lang === 'bn' ? 'রাডার এআই-এর সাথে আলোচনা' : 'Chat with Radar AI'}
+                        </h4>
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[10px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span>Live Grounded</span>
                         </span>
                       </div>
-                      <div className="h-24 rounded-xl bg-emerald-50/50 animate-pulse border border-emerald-100/60" />
-                      <div className="h-24 rounded-xl bg-emerald-50/50 animate-pulse border border-emerald-100/60" />
+                      <p className="text-[11px] text-slate-500 font-normal">
+                        {lang === 'bn'
+                          ? 'এই সংবাদের প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে প্রশ্ন করুন'
+                          : 'Ask questions about context, implications, or future projections of this dispatch'}
+                      </p>
                     </div>
-                  ) : strategicQuestions.length > 0 ? (
-                    <div className="space-y-4">
-                      {strategicQuestions.map((item, idx) => (
-                        <div
-                          key={idx}
-                          className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-emerald-300 transition-all"
-                        >
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              {lang === 'bn'
-                                ? `প্রশ্ন ${idx === 0 ? '১' : '২'} • ${idx === 0 ? 'মূল প্রেক্ষাপট ও তাৎপর্য' : 'ভবিষ্যৎ প্রভাব ও গতিপথ'}`
-                                : `Inquiry ${idx + 1} • ${idx === 0 ? 'Core Context & Significance' : 'Forward Outlook & Ramifications'}`}
-                            </span>
-                          </div>
-                          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug mb-2.5">
-                            {item.question}
-                          </h4>
-                          <div className="pl-3 sm:pl-4 border-l-2 border-emerald-500/70">
-                            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
-                              {item.answer}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-4 text-center text-xs font-mono text-slate-500">
-                      {lang === 'bn'
-                        ? 'এই সংবাদের জন্য কোনো কৌশলগত প্রশ্ন পাওয়া যায়নি।'
-                        : 'No strategic questions available for this report.'}
-                    </div>
-                  )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleResetChat}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+                      title={lang === 'bn' ? 'নতুন করে শুরু করুন' : 'Reset Conversation'}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{lang === 'bn' ? 'নতুন আলোচনা' : 'New Chat'}</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* ─── Grounded Conversational AI Chat Box ─────────────────────── */}
-                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-8">
-                  {/* Chat Header */}
-                  <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center">
-                        <Bot className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-extrabold text-sm sm:text-base text-white">
-                            {lang === 'bn'
-                              ? 'রাডার এআই-এর সাথে লাইভ আলোচনা'
-                              : 'Chat with Radar AI'}
-                          </h4>
-                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            <span>Active</span>
-                          </span>
+                {/* Message Scrollable Container */}
+                <div className="p-4 sm:p-6 max-h-[440px] overflow-y-auto space-y-4 bg-slate-50/30">
+                  {chatMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      {msg.role === 'assistant' && (
+                        <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                          <Bot className="w-4 h-4" />
                         </div>
-                        <p className="text-[11px] text-slate-300 font-normal">
-                          {lang === 'bn'
-                            ? 'এই সংবাদের প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে যেকোনো প্রশ্ন করুন'
-                            : 'Ask anything about context, implications, or future projections of this dispatch'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Suggested Prompts Pills */}
-                  <div className="p-3 bg-slate-50 border-b border-slate-100 flex items-center gap-2 overflow-x-auto text-xs">
-                    <span className="text-[11px] font-mono font-bold text-slate-500 shrink-0">
-                      {lang === 'bn' ? 'প্রস্তাবিত প্রশ্ন:' : 'Suggested:'}
-                    </span>
-                    {(lang === 'bn'
-                      ? [
-                          '💡 সংবাদের প্রধান সারসংক্ষেপ ও পয়েন্টগুলো কী?',
-                          '💼 ব্যবসা ও কর্মসংস্থানে এর কী প্রভাব পড়তে পারে?',
-                          '🔮 সামনের ৩০-৬০ দিনে পরবর্তী কী ঘটতে পারে?',
-                        ]
-                      : [
-                          '💡 What are the key takeaways and facts?',
-                          '💼 What are the business & market implications?',
-                          '🔮 What should stakeholders monitor next?',
-                        ]
-                    ).map((suggestion, sIdx) => (
-                      <button
-                        key={sIdx}
-                        onClick={() => handleSendMessage(suggestion)}
-                        disabled={isChatLoading}
-                        className="shrink-0 px-3 py-1 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 text-[11px] font-medium transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
-                      >
-                        {suggestion}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Chat Message Scrollable Container */}
-                  <div className="p-4 sm:p-5 max-h-[360px] overflow-y-auto space-y-4 bg-slate-50/50">
-                    {chatMessages.map((msg) => (
+                      )}
                       <div
-                        key={msg.id}
-                        className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                        className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3.5 text-xs sm:text-sm leading-relaxed ${
+                          msg.role === 'user'
+                            ? 'bg-slate-900 text-white shadow-2xs rounded-tr-sm'
+                            : 'bg-white border border-slate-200 text-slate-800 shadow-2xs rounded-tl-sm border-l-2 border-l-emerald-500'
+                        }`}
                       >
-                        {msg.role === 'assistant' && (
-                          <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                            <Bot className="w-4 h-4" />
-                          </div>
-                        )}
-                        <div
-                          className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
-                            msg.role === 'user'
-                              ? 'bg-slate-900 text-white shadow-2xs'
-                              : 'bg-white border border-slate-200 text-slate-800 shadow-2xs'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-3 mb-1 text-[10px] opacity-70">
-                            <span className="font-bold">
-                              {msg.role === 'user'
-                                ? (lang === 'bn' ? 'আপনি' : 'You')
-                                : 'Radar AI'}
-                            </span>
-                            <span>{msg.timestamp}</span>
-                          </div>
+                        <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-70">
+                          <span className="font-bold">
+                            {msg.role === 'user'
+                              ? (lang === 'bn' ? 'আপনি' : 'You')
+                              : 'Radar AI'}
+                          </span>
+                          <span className="font-mono">{msg.timestamp}</span>
+                        </div>
+
+                        {/* Formatted Content */}
+                        {msg.role === 'assistant' ? (
+                          renderFormattedMessage(msg.content)
+                        ) : (
                           <div className="whitespace-pre-wrap font-normal">
                             {msg.content}
                           </div>
-                          {msg.role === 'assistant' && msg.id !== 'welcome' && (
-                            <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-end">
-                              <button
-                                onClick={() => handleCopyText(msg.id, msg.content)}
-                                className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-700 transition-colors"
-                                title="Copy answer"
-                              >
-                                {copiedMessageId === msg.id ? (
-                                  <>
-                                    <Check className="w-3 h-3 text-emerald-600" />
-                                    <span className="text-emerald-600">{lang === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3 h-3" />
-                                    <span>{lang === 'bn' ? 'কপি' : 'Copy'}</span>
-                                  </>
-                                )}
-                              </button>
+                        )}
+
+                        {/* Interactive Click-to-Ask Suggestions on Welcome Message */}
+                        {msg.id === 'welcome' && (
+                          <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-mono font-semibold text-slate-500 flex items-center gap-1.5">
+                                <Sparkles className="w-3 h-3 text-emerald-600" />
+                                <span>{lang === 'bn' ? 'সংবাদ-নির্দিষ্ট প্রশ্নসমূহ:' : 'Article-specific inquiries:'}</span>
+                              </span>
+                              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                {lang === 'bn' ? 'ডাইনামিক অন্তর্দৃষ্টি' : 'Article Grounded'}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                        {msg.role === 'user' && (
-                          <div className="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5">
-                            <User className="w-4 h-4 text-slate-300" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {activeSuggestedInquiries.map((chip, cIdx) => (
+                                <button
+                                  key={cIdx}
+                                  onClick={() => handleSendMessage(chip.label)}
+                                  disabled={isChatLoading}
+                                  className="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-800 hover:text-emerald-950 text-xs font-medium transition-all shadow-2xs cursor-pointer text-left flex items-start gap-2 group leading-snug"
+                                >
+                                  <span className="shrink-0 mt-0.5">{chip.icon}</span>
+                                  <span className="group-hover:translate-x-0.5 transition-transform line-clamp-3">{chip.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Copy button for AI replies */}
+                        {msg.role === 'assistant' && msg.id !== 'welcome' && (
+                          <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-end">
+                            <button
+                              onClick={() => handleCopyText(msg.id, msg.content)}
+                              className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-700 transition-colors cursor-pointer"
+                              title="Copy response"
+                            >
+                              {copiedMessageId === msg.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <span className="text-emerald-600">{lang === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>{lang === 'bn' ? 'কপি' : 'Copy'}</span>
+                                </>
+                              )}
+                            </button>
                           </div>
                         )}
                       </div>
-                    ))}
+                      {msg.role === 'user' && (
+                        <div className="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                          <User className="w-4 h-4 text-slate-300" />
+                        </div>
+                      )}
+                    </div>
+                  ))}
 
-                    {isChatLoading && (
-                      <div className="flex gap-3 justify-start">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                          <Bot className="w-4 h-4 animate-pulse" />
-                        </div>
-                        <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-600 text-xs flex items-center gap-2.5 shadow-2xs">
-                          <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
-                          <span className="font-mono">
-                            {lang === 'bn'
-                              ? 'রাডার এআই প্রতিবেদনটি বিশ্লেষণ করছে...'
-                              : 'Radar AI is analyzing and synthesizing answer...'}
-                          </span>
-                        </div>
+                  {isChatLoading && (
+                    <div className="flex gap-3 justify-start">
+                      <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                        <Bot className="w-4 h-4 animate-pulse" />
                       </div>
-                    )}
-                    <div ref={chatEndRef} />
-                  </div>
+                      <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-600 text-xs flex items-center gap-2.5 shadow-2xs">
+                        <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
+                        <span className="font-mono">
+                          {lang === 'bn'
+                            ? 'রাডার এআই প্রতিবেদনটি বিশ্লেষণ করছে...'
+                            : 'Radar AI is analyzing and synthesizing answer...'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
 
-                  {/* Chat Input Bar */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }}
-                    className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
-                  >
+                {/* Chat Input Bar */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendMessage();
+                  }}
+                  className="p-3 bg-white border-t border-slate-200 flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:bg-white rounded-xl p-1 transition-all">
                     <input
+                      ref={chatInputRef}
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
                       placeholder={
                         lang === 'bn'
-                          ? 'এই সংবাদ সম্পর্কে যেকোনো প্রশ্ন লিখুন... (Enter চাপুন)'
-                          : 'Ask anything about this news report... (Press Enter)'
+                          ? 'এই প্রতিবেদন বা এর জাতীয় প্রভাব নিয়ে যেকোনো প্রশ্ন লিখুন...'
+                          : 'Ask anything about this report, key implications or impact...'
                       }
                       disabled={isChatLoading}
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all disabled:opacity-60"
+                      className="flex-1 px-3 py-2 bg-transparent text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none disabled:opacity-60"
                     />
+                    {chatInput.trim().length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setChatInput('')}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+                        title="Clear input"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="submit"
                       disabled={!chatInput.trim() || isChatLoading}
-                      className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 text-white disabled:text-slate-400 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-2xs shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 text-white disabled:text-slate-400 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-2xs shrink-0 cursor-pointer disabled:cursor-not-allowed"
                     >
                       {isChatLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <>
-                          <span>{lang === 'bn' ? 'জিজ্ঞেস করুন' : 'Send'}</span>
+                          <span>{lang === 'bn' ? 'পাঠান' : 'Send'}</span>
                           <Send className="w-3.5 h-3.5" />
                         </>
                       )}
                     </button>
-                  </form>
-                </div>
-              </section>
+                  </div>
+                  <div className="px-2 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>
+                      {lang === 'bn' ? 'পাঠাতে Enter ↵ চাপুন' : 'Press Enter ↵ to send'}
+                    </span>
+                    <span>Radar AI Grounded Engine</span>
+                  </div>
+                </form>
+              </div>
+            </section>
 
               {/* ─── Extracted Entities & Keywords ─────────────────────────────── */}
               {article.entities && article.entities.length > 0 && (
@@ -1027,39 +1239,25 @@ export function ArticleModal({
                 </section>
               )}
 
-              {/* ─── Source Provenance & Verification Box ───────────────────────── */}
-              <section className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm mb-6">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <h3 className="font-extrabold text-sm text-white">
-                      {lang === 'bn' ? 'সংবাদের সত্যতা ও উৎসের যাচাইকরণ' : 'Original Publisher Verification'}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-relaxed max-w-xl">
-                    {lang === 'bn' ? (
-                      <>
-                        এই গোয়েন্দা প্রতিবেদনটি <strong className="text-white">{article.source.name}</strong> ({article.source.domain}) এর মূল যাচাইকৃত প্রকাশনা থেকে পর্যবেক্ষণ ও বিশ্লেষণ করা হয়েছে, যার প্রাতিষ্ঠানিক নির্ভুলতা রেটিং {article.source.reliabilityRating}%।
-                      </>
-                    ) : (
-                      <>
-                        This intelligence dispatch was monitored, indexed, and analyzed from the official verified stream of{' '}
-                        <strong className="text-white">{article.source.name}</strong> ({article.source.domain}) with an editorial integrity rating of {article.source.reliabilityRating}%.
-                      </>
-                    )}
-                  </p>
+              {/* ─── Source Attribution ───────────────────────────────────────── */}
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 mb-6">
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-400 font-mono text-[11px]">{lang === 'bn' ? 'উৎস প্রকাশনা:' : 'Source:'}</span>
+                  <span className="font-bold text-slate-800">{article.source.name}</span>
+                  {article.source.domain && (
+                    <span className="text-slate-400 font-mono text-[11px]">({article.source.domain})</span>
+                  )}
                 </div>
-
                 <a
                   href={article.canonicalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+                  className="flex items-center gap-1.5 text-slate-600 hover:text-emerald-700 font-medium text-xs transition-colors"
                 >
                   <span>{lang === 'bn' ? `${article.source.name}-এ পড়ুন` : `Read on ${article.source.name}`}</span>
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
-              </section>
+              </div>
 
               {/* ─── Feedback & Utility ───────────────────────────────────────── */}
               <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
