@@ -68,10 +68,6 @@ export function ArticleCard({
         <div className="flex items-center gap-2.5">
           <span className="font-bold text-slate-800 text-sm">{article.source.name}</span>
           <span className="text-slate-300">•</span>
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[11px] font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{article.source.reliabilityRating}% {lang === 'bn' ? 'নির্ভরযোগ্যতা রেটিং' : 'Reliability Score'}</span>
-          </div>
         </div>
 
         <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
@@ -81,37 +77,6 @@ export function ArticleCard({
 
       {/* Main Content Area */}
       <div className="p-6">
-        {/* Topic tags */}
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          {article.isAiRecommended && (
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-bold font-mono shadow-2xs"
-              title={article.recommendationReason}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-              <span>{lang === 'bn' ? '🎯 পছন্দের বিষয়' : '🎯 Matched Interest'}</span>
-            </span>
-          )}
-          {article.topics?.map((t, idx) => (
-            <span
-              key={idx}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold ${
-                t.category.slug === 'sports'
-                  ? 'bg-amber-50 text-amber-900 border border-amber-200'
-                  : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              <span>{t.category.icon || (t.category.slug === 'sports' ? '⚽' : '📌')}</span>
-              <span>{lang === 'en' ? t.category.nameEn : (t.category.nameBn || t.category.nameEn)}</span>
-            </span>
-          ))}
-          {analysis?.confidenceScore ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-[11px] font-mono font-bold ml-auto shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-              <span>{lang === 'bn' ? 'এআই কৌশলগত বিশ্লেষণ' : 'AI Strategic Intelligence'}</span>
-            </span>
-          ) : null}
-        </div>
 
         {/* Article Image Banner */}
         {article.imageUrl && !imgError && (
