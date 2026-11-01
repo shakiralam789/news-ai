@@ -615,6 +615,19 @@ export default function Home() {
                       }}
                       className="block p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs transition-all group cursor-pointer"
                     >
+                      {story.imageUrl && (
+                        <div className="relative w-full h-28 mb-2.5 rounded-lg overflow-hidden bg-slate-100 border border-slate-200/80">
+                          <img
+                            src={story.imageUrl}
+                            alt={displayTitle}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            onError={(e) => {
+                              (e.currentTarget.parentElement as HTMLElement)?.classList.add('hidden');
+                            }}
+                          />
+                        </div>
+                      )}
                       <div className="flex items-start justify-between gap-2 mb-1.5">
                         <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
                           {idx + 1}. {displayTitle}
