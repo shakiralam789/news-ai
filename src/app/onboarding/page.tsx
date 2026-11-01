@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
-import { Compass, Check, ArrowRight, Sparkles, Sliders, CheckCircle2 } from 'lucide-react';
+import { Compass, Check, ArrowRight, ArrowLeft, Sparkles, Sliders, CheckCircle2 } from 'lucide-react';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -166,6 +167,20 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto w-full">
+        {/* Top Navigation */}
+        <div className="mb-6 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-emerald-700 border border-slate-200 text-xs font-bold transition-all shadow-2xs group"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Feed</span>
+          </Link>
+          <span className="text-[11px] font-mono text-slate-400 font-medium">
+            Calibration Settings
+          </span>
+        </div>
+
         {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold mb-3">
@@ -324,14 +339,23 @@ export default function OnboardingPage() {
         </div>
 
         {/* Submit & Go to Radar */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-          <span className="text-xs text-slate-500 font-medium">
-            You can modify these channels anytime in your settings.
-          </span>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-200">
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs font-bold transition-all shadow-2xs group"
+            >
+              <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Back to Feed</span>
+            </Link>
+            <span className="text-xs text-slate-500 font-medium hidden md:inline">
+              You can modify these channels anytime in settings.
+            </span>
+          </div>
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50 cursor-pointer"
           >
             <span>{isSaving ? 'Saving Calibration...' : 'Save & Launch Intelligence Radar'}</span>
             <ArrowRight className="w-4 h-4" />
