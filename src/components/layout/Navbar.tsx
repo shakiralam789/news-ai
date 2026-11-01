@@ -154,12 +154,6 @@ export function Navbar({
                 </span>
               </div>
             </Link>
-
-            {/* Live API & Ingestion Health Badge */}
-            <div className="hidden xl:flex items-center gap-2 ml-4 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-mono">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 radar-live-dot" />
-              <span>{t('liveApi')}</span>
-            </div>
           </div>
 
           {/* Functional Search bar */}
@@ -232,7 +226,9 @@ export function Navbar({
                           </span>
                         </div>
                         <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 line-clamp-1">
-                          {lang === 'bn' && item.titleBn ? item.titleBn : item.title}
+                          {((item.language === 'bn') || /[\u0980-\u09FF]/.test(item.title))
+                            ? (lang === 'en' ? (item.titleEn || item.title) : item.title)
+                            : (lang === 'bn' ? (item.titleBn || item.title) : item.title)}
                         </p>
                       </button>
                     ))

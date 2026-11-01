@@ -94,6 +94,7 @@ export interface Article {
   summaryBn?: string;
   summaryEn?: string;
   content: string;
+  contentBn?: string;
   contentEn?: string;
   imageUrl?: string;
   language?: string;

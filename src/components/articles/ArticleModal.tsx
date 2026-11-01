@@ -192,6 +192,7 @@ export function ArticleModal({
           summaryBn: data.summaryBn,
           summaryEn: data.summaryEn,
           content: data.content || data.summary || '',
+          contentBn: data.contentBn,
           contentEn: data.contentEn,
           language: data.language,
           imageUrl: data.imageUrl,
@@ -272,22 +273,19 @@ export function ArticleModal({
     };
   }, [articleId, isOpen, initialArticle]);
 
-  // When in Bangla or English mode, trigger AI translation & content expansion if needed
+  // Trigger AI translation only when switching away from the article's default language
   useEffect(() => {
-    if (articleLang === 'bn' && article && !translatedBn && !isTranslating) {
-      const hasBengaliTitle = /[\u0980-\u09FF]/.test(article.titleBn || article.title);
-      const hasBengaliDossier =
-        article.analysis?.bangladeshSignificance &&
-        /[\u0980-\u09FF]/.test(article.analysis.bangladeshSignificance);
-      const hasRichContent =
-        article.content &&
-        article.content.length > 500 &&
-        /[\u0980-\u09FF]/.test(article.content) &&
-        article.content.includes('\n');
+    if (!article || isTranslating) return;
 
-      const needsEnrichment = !hasBengaliTitle || !hasBengaliDossier || !hasRichContent;
+    const isDefaultBangla =
+      article.language === 'bn' || /[\u0980-\u09FF]/.test(article.title || '');
 
-      if (needsEnrichment) {
+    // Case 1: Default English article, user selected 'bn' -> translate to Bangla
+    if (!isDefaultBangla && articleLang === 'bn' && !translatedBn) {
+      const hasValidBengaliContent =
+        article.contentBn && /[\u0980-\u09FF]/.test(article.contentBn);
+
+      if (!hasValidBengaliContent) {
         setIsTranslating(true);
         api
           .post<any>(`/articles/${article.id}/translate`, { targetLang: 'bn' })
@@ -295,8 +293,8 @@ export function ArticleModal({
             if (res) {
               const d = res.dossierBn || res.analysis;
               setTranslatedBn({
-                title: res.titleBn || res.title || article.titleBn || article.title,
-                summary: res.summaryBn || res.summary || article.summaryBn || article.summary,
+                title: res.titleBn || res.title || article.title,
+                summary: res.summaryBn || res.summary || article.summary,
                 content: res.contentBn || res.content || article.content,
                 analysis: d
                   ? {
@@ -313,22 +311,17 @@ export function ArticleModal({
               });
             }
           })
-          .catch((err) => console.warn('Translation request error', err))
+          .catch((err) => console.warn('Bangla translation request error', err))
           .finally(() => setIsTranslating(false));
       }
-    } else if (articleLang === 'en' && article && !translatedEn && !isTranslating) {
-      const isBengaliTitle = /[\u0980-\u09FF]/.test(article.title);
-      const isBengaliContent = /[\u0980-\u09FF]/.test(article.content || '');
-      const isBengaliSummary = /[\u0980-\u09FF]/.test(article.summary || '');
-      const isBengaliDossier =
-        article.analysis?.bangladeshSignificance &&
-        /[\u0980-\u09FF]/.test(article.analysis.bangladeshSignificance);
+    }
 
-      const needsEnglishTranslation =
-        (isBengaliTitle || isBengaliSummary || isBengaliContent || isBengaliDossier || article.language === 'bn') &&
-        (!article.titleEn || !article.contentEn || isBengaliContent);
+    // Case 2: Default Bangla article, user selected 'en' -> translate to English
+    if (isDefaultBangla && articleLang === 'en' && !translatedEn) {
+      const hasValidEnglishContent =
+        article.contentEn && (!/[\u0980-\u09FF]/.test(article.contentEn) || article.contentEn.length > 200);
 
-      if (needsEnglishTranslation) {
+      if (!hasValidEnglishContent) {
         setIsTranslating(true);
         api
           .post<any>(`/articles/${article.id}/translate`, { targetLang: 'en' })
@@ -336,9 +329,9 @@ export function ArticleModal({
             if (res) {
               const d = res.dossierEn || res.analysis;
               setTranslatedEn({
-                title: res.titleEn || res.title || article.titleEn || article.title,
-                summary: res.summaryEn || res.summary || article.summaryEn || article.summary,
-                content: res.contentEn || res.content || article.contentEn || article.content,
+                title: res.titleEn || res.title || article.title,
+                summary: res.summaryEn || res.summary || article.summary,
+                content: res.contentEn || res.content || article.content,
                 analysis: d
                   ? {
                       ...article.analysis,
@@ -577,12 +570,51 @@ export function ArticleModal({
     }
   };
 
+  const isDefaultBangla = (article?.language === 'bn') || /[\u0980-\u09FF]/.test(article?.title || '');
+
+  // If default Bangla:
+  // - in 'bn' mode: keep original Bangla without translation
+  // - in 'en' mode: use English translation if available, fallback to original
+  // If default English:
+  // - in 'en' mode: keep original English without translation
+  // - in 'bn' mode: use Bangla translation if available, fallback to original
+  const displayTitle: string = (
+    isDefaultBangla
+      ? (articleLang === 'en'
+          ? (translatedEn?.title || article?.titleEn || article?.title)
+          : article?.title)
+      : (articleLang === 'bn'
+          ? (translatedBn?.title || article?.titleBn || article?.title)
+          : article?.title)
+  ) || '';
+
+  const displaySummary: string = (
+    isDefaultBangla
+      ? (articleLang === 'en'
+          ? (translatedEn?.summary || article?.summaryEn || article?.summary)
+          : article?.summary)
+      : (articleLang === 'bn'
+          ? (translatedBn?.summary || article?.summaryBn || article?.summary)
+          : article?.summary)
+  ) || '';
+
+  const displayContent: string = (
+    isDefaultBangla
+      ? (articleLang === 'en'
+          ? (translatedEn?.content || article?.contentEn || (isTranslating ? 'Radar AI is translating dispatch to English...' : (article?.content || article?.summary)))
+          : (article?.content || article?.summary))
+      : (articleLang === 'bn'
+          ? (translatedBn?.content || article?.contentBn || (isTranslating ? 'রাডার এআই প্রতিবেদনটি বাংলায় অনুবাদ করছে...' : (article?.content || article?.summary)))
+          : (article?.content || article?.summary))
+  ) || '';
+
+  const analysis = isDefaultBangla
+    ? (articleLang === 'en' ? (translatedEn?.analysis || article?.analysis) : article?.analysis)
+    : (articleLang === 'bn' ? (translatedBn?.analysis || article?.analysis) : article?.analysis);
+
   const handleShare = () => {
     if (!article) return;
-    const titleToShare =
-      articleLang === 'bn'
-        ? (translatedBn?.title || article.titleBn || article.title)
-        : (translatedEn?.title || article.titleEn || article.title);
+    const titleToShare = displayTitle;
     const currentUrl = typeof window !== 'undefined' ? `${window.location.origin}/?article=${article.id}` : article.canonicalUrl;
     if (navigator.share) {
       navigator.share({ title: titleToShare, url: currentUrl }).catch(() => {});
@@ -603,26 +635,6 @@ export function ArticleModal({
       } catch {}
     }
   };
-
-  const analysis =
-    articleLang === 'bn'
-      ? (translatedBn?.analysis || article?.analysis)
-      : (translatedEn?.analysis || article?.analysis);
-
-  const displayTitle: string =
-    (articleLang === 'en'
-      ? (translatedEn?.title || article?.titleEn || (!/[\u0980-\u09FF]/.test(article?.title || '') ? article?.title : (article?.titleEn || article?.title || '')))
-      : (translatedBn?.title || article?.titleBn || article?.title || '')) || '';
-
-  const displaySummary: string =
-    (articleLang === 'en'
-      ? (translatedEn?.summary || article?.summaryEn || (!/[\u0980-\u09FF]/.test(article?.summary || '') ? article?.summary : (article?.summaryEn || article?.summary || '')))
-      : (translatedBn?.summary || article?.summaryBn || article?.summary || '')) || '';
-
-  const displayContent: string =
-    (articleLang === 'en'
-      ? (translatedEn?.content || article?.contentEn || (!/[\u0980-\u09FF]/.test(article?.content || '') ? article?.content : (article?.contentEn || article?.content || article?.summary || '')))
-      : (translatedBn?.content || article?.content || article?.summary || '')) || '';
 
   const activeSuggestedInquiries = (() => {
     const icons = ['💡', '💼', '🔮', '❓'];
@@ -921,6 +933,16 @@ export function ArticleModal({
                   </div>
                 </div>
 
+                {/* Radar AI Generating Dispatch Banner */}
+                {isTranslating && (
+                  <div className="flex items-center gap-2.5 px-4 py-2.5 mb-4 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-mono shadow-2xs">
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-emerald-600" />
+                    <span className="font-semibold">
+                      Radar AI is generating the comprehensive dispatch...
+                    </span>
+                  </div>
+                )}
+
                 {/* Headline */}
                 <h1
                   id="modal-article-title"
@@ -972,14 +994,6 @@ export function ArticleModal({
                 </h3>
 
                 <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
-                  {isTranslating && (
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono shadow-2xs">
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0 text-emerald-600" />
-                      <span>
-                        Radar AI is generating the comprehensive dispatch...
-                      </span>
-                    </div>
-                  )}
                   {(() => {
                     const normalized = displayContent.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
                     let paragraphs = normalized.split(/\n\s*\n/).map((p) => p.trim());
@@ -1032,23 +1046,6 @@ export function ArticleModal({
                       </p>
                     ));
                   })()}
-                </div>
-
-                {/* Story Read Complete Action Ribbon */}
-                <div className="mt-8 pt-5 border-t border-slate-200/90 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70">
-                  <div className="flex items-center gap-2 text-xs text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="font-medium">
-                      Dispatch read complete. Chat with Radar AI below on any aspect of this report.
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => scrollToSection('section-chat', 'chat')}
-                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
-                  >
-                    <Bot className="w-3.5 h-3.5" />
-                    <span>Chat with Radar AI</span>
-                  </button>
                 </div>
               </section>
             </div>
@@ -1242,10 +1239,6 @@ export function ArticleModal({
                         </>
                       )}
                     </button>
-                  </div>
-                  <div className="px-2 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span>Press Enter ↵ to send</span>
-                    <span>Radar AI Grounded Engine</span>
                   </div>
                 </form>
               </div>

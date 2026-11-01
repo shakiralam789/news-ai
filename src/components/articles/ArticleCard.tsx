@@ -61,6 +61,15 @@ export function ArticleCard({
 
   const analysis = article.analysis;
 
+  const isDefaultBangla = (article.language === 'bn') || /[\u0980-\u09FF]/.test(article.title);
+  const displayTitle = isDefaultBangla
+    ? (lang === 'en' ? (article.titleEn || article.title) : article.title)
+    : (lang === 'bn' ? (article.titleBn || article.title) : article.title);
+
+  const displaySummary = isDefaultBangla
+    ? (lang === 'en' ? (article.summaryEn || article.summary) : article.summary)
+    : (lang === 'bn' ? (article.summaryBn || article.summary) : article.summary);
+
   return (
     <article className="editorial-card rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-all duration-200">
       {/* Header bar: Source + Verification Score + Time */}
@@ -129,19 +138,13 @@ export function ArticleCard({
             }}
             className="flex items-start gap-2 group cursor-pointer"
           >
-            <span>
-              {lang === 'en'
-                ? article.titleEn || (!/[\u0980-\u09FF]/.test(article.title) ? article.title : (article.titleBn || article.title))
-                : (article.titleBn || article.title)}
-            </span>
+            <span>{displayTitle}</span>
           </a>
         </h2>
 
         {/* Executive Takeaway */}
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-5 font-normal">
-          {lang === 'en'
-            ? article.summaryEn || (!/[\u0980-\u09FF]/.test(article.summary || '') ? article.summary : (article.summaryBn || article.summary))
-            : (article.summaryBn || article.summary)}
+          {displaySummary}
         </p>
 
         {/* Footer Actions: Bookmark, Share, Feedback */}
@@ -175,7 +178,7 @@ export function ArticleCard({
 
             <button
               onClick={() => {
-                const titleToShare = lang === 'bn' && article.titleBn ? article.titleBn : article.title;
+                const titleToShare = displayTitle;
                 if (navigator.share) {
                   navigator.share({ title: titleToShare, url: article.canonicalUrl });
                 } else {

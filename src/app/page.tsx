@@ -590,41 +590,46 @@ export default function Home() {
             </div>
             <div className="space-y-3 text-xs">
               {topWatchStories.length > 0 ? (
-                topWatchStories.map((story, idx) => (
-                  <a
-                    key={story.id}
-                    href={`/?article=${story.id}`}
-                    onClick={(e) => {
-                      if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
-                        e.preventDefault();
-                        openArticleModal(story);
-                      }
-                    }}
-                    className="block p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs transition-all group cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
-                        {idx + 1}.{' '}
-                        {lang === 'bn'
-                          ? story.titleBn || story.title
-                          : story.titleEn || (!/[\u0980-\u09FF]/.test(story.title) ? story.title : (story.titleBn || story.title))}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-3">
-                      {lang === 'bn'
-                        ? story.summaryBn || story.analysis?.whatHappensNext || story.summary
-                        : story.summaryEn || (!/[\u0980-\u09FF]/.test(story.summary || '') ? (story.analysis?.whatHappensNext || story.summary) : (story.summaryBn || story.summary))}
-                    </p>
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-500">
-                      <span className="font-semibold text-slate-700">{story.source?.name}</span>
-                      <span className="text-emerald-700 font-bold group-hover:underline flex items-center gap-1">
-                        <span>{t('readDossier')}</span>
-                        <ArrowRight className="w-2.5 h-2.5" />
-                      </span>
-                    </div>
-                  </a>
-                ))
+                topWatchStories.map((story, idx) => {
+                  const isDefaultBangla = (story.language === 'bn') || /[\u0980-\u09FF]/.test(story.title);
+                  const displayTitle = isDefaultBangla
+                    ? (lang === 'en' ? (story.titleEn || story.title) : story.title)
+                    : (lang === 'bn' ? (story.titleBn || story.title) : story.title);
+                  const displaySummary = isDefaultBangla
+                    ? (lang === 'en' ? (story.summaryEn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary))
+                    : (lang === 'bn' ? (story.summaryBn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary));
+
+                  return (
+                    <a
+                      key={story.id}
+                      href={`/?article=${story.id}`}
+                      onClick={(e) => {
+                        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                          e.preventDefault();
+                          openArticleModal(story);
+                        }
+                      }}
+                      className="block p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs transition-all group cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <span className="font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
+                          {idx + 1}. {displayTitle}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-0.5" />
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-3">
+                        {displaySummary}
+                      </p>
+                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                        <span className="font-semibold text-slate-700">{story.source?.name}</span>
+                        <span className="text-emerald-700 font-bold group-hover:underline flex items-center gap-1">
+                          <span>{t('readDossier')}</span>
+                          <ArrowRight className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })
               ) : (
                 <div className="text-slate-400 text-xs py-2">
                   Loading live watch items...
