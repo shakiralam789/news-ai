@@ -32,6 +32,7 @@ import {
 import { api, Article } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
 import { localizeAnalysis } from '../../lib/translations';
+import { decodeHtmlEntities, formatArticleParagraphs } from '../../lib/text-utils';
 
 interface ArticleModalProps {
   articleId: string | null;
@@ -578,7 +579,7 @@ export function ArticleModal({
   // If default English:
   // - in 'en' mode: keep original English without translation
   // - in 'bn' mode: use Bangla translation if available, fallback to original
-  const displayTitle: string = (
+  const rawTitle: string = (
     isDefaultBangla
       ? (articleLang === 'en'
           ? (translatedEn?.title || article?.titleEn || article?.title)
@@ -587,8 +588,9 @@ export function ArticleModal({
           ? (translatedBn?.title || article?.titleBn || article?.title)
           : article?.title)
   ) || '';
+  const displayTitle = decodeHtmlEntities(rawTitle);
 
-  const displaySummary: string = (
+  const rawSummary: string = (
     isDefaultBangla
       ? (articleLang === 'en'
           ? (translatedEn?.summary || article?.summaryEn || article?.summary)
@@ -597,8 +599,9 @@ export function ArticleModal({
           ? (translatedBn?.summary || article?.summaryBn || article?.summary)
           : article?.summary)
   ) || '';
+  const displaySummary = decodeHtmlEntities(rawSummary);
 
-  const displayContent: string = (
+  const rawContent: string = (
     isDefaultBangla
       ? (articleLang === 'en'
           ? (translatedEn?.content || article?.contentEn || (isTranslating ? 'Radar AI is translating dispatch to English...' : (article?.content || article?.summary)))
@@ -607,6 +610,7 @@ export function ArticleModal({
           ? (translatedBn?.content || article?.contentBn || (isTranslating ? 'রাডার এআই প্রতিবেদনটি বাংলায় অনুবাদ করছে...' : (article?.content || article?.summary)))
           : (article?.content || article?.summary))
   ) || '';
+  const displayContent = decodeHtmlEntities(rawContent);
 
   const analysis = isDefaultBangla
     ? (articleLang === 'en' ? (translatedEn?.analysis || article?.analysis) : article?.analysis)
@@ -995,52 +999,9 @@ export function ArticleModal({
 
                 <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
                   {(() => {
-                    const normalized = displayContent.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
-                    let paragraphs = normalized.split(/\n\s*\n/).map((p) => p.trim());
-                    if (paragraphs.length <= 1 && normalized.includes('\n')) {
-                      paragraphs = normalized.split(/\n+/).map((p) => p.trim());
-                    }
+                    const paragraphs = formatArticleParagraphs(displayContent, displayTitle, displaySummary);
 
-                    const rawParagraphs = paragraphs.filter((p) => {
-                      if (!p || p.length < 20) return false;
-                      // Filter out raw JSON-LD or schema markup
-                      if (
-                        p.startsWith('{') ||
-                        p.includes('@context') ||
-                        p.includes('schema.org') ||
-                        p.includes('"@type"') ||
-                        p.includes('itemListElement')
-                      ) {
-                        return false;
-                      }
-                      // Filter out publisher boilerplate & footers
-                      if (
-                        p.includes('গুগল পছন্দে যুক্ত করুন') ||
-                        p.includes('আরও পড়ুন') ||
-                        p.includes('এই মুহূর্তে পাঠকপ্রিয়') ||
-                        p.includes('পরবর্তী সংবাদ প্রস্তুত হচ্ছে') ||
-                        p.includes('ইমপ্রেস টেলিফিল্ম') ||
-                        p.includes('সর্বস্বত্ব সংরক্ষিত') ||
-                        p.includes('লাইভ টিভি') ||
-                        p.includes('খুঁজুন অনুসরণ করুন') ||
-                        p.includes('রেডিও ভূমি') ||
-                        p.includes('আইস্ক্রিন') ||
-                        p.includes('channeli.tv') ||
-                        p.includes('channelionline') ||
-                        (p.includes('রাজনীতি') && p.includes('অর্থনীতি') && p.includes('খেলা')) ||
-                        p.includes('All rights reserved') ||
-                        p.includes('developed by')
-                      ) {
-                        return false;
-                      }
-                      return true;
-                    });
-
-                    if (rawParagraphs.length === 0 && displaySummary) {
-                      return <p className="leading-relaxed text-slate-800 font-normal">{displaySummary}</p>;
-                    }
-
-                    return rawParagraphs.map((paragraph, idx) => (
+                    return paragraphs.map((paragraph, idx) => (
                       <p key={idx} className="leading-relaxed text-slate-800 font-normal">
                         {paragraph}
                       </p>

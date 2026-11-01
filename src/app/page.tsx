@@ -10,6 +10,7 @@ import { ArticleModal } from '../components/articles/ArticleModal';
 import { useAuth } from '../providers/auth-context';
 import { useLanguage } from '../providers/language-context';
 import { api, Article, NewsSource } from '../lib/api';
+import { decodeHtmlEntities } from '../lib/text-utils';
 import {
   Compass,
   Sparkles,
@@ -592,12 +593,15 @@ export default function Home() {
               {topWatchStories.length > 0 ? (
                 topWatchStories.map((story, idx) => {
                   const isDefaultBangla = (story.language === 'bn') || /[\u0980-\u09FF]/.test(story.title);
-                  const displayTitle = isDefaultBangla
+                  const rawTitle = isDefaultBangla
                     ? (lang === 'en' ? (story.titleEn || story.title) : story.title)
                     : (lang === 'bn' ? (story.titleBn || story.title) : story.title);
-                  const displaySummary = isDefaultBangla
+                  const displayTitle = decodeHtmlEntities(rawTitle);
+
+                  const rawSummary = isDefaultBangla
                     ? (lang === 'en' ? (story.summaryEn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary))
                     : (lang === 'bn' ? (story.summaryBn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary));
+                  const displaySummary = decodeHtmlEntities(rawSummary);
 
                   return (
                     <a

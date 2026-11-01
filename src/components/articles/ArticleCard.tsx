@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Article, api } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
+import { decodeHtmlEntities } from '../../lib/text-utils';
 
 interface ArticleCardProps {
   article: Article;
@@ -62,13 +63,15 @@ export function ArticleCard({
   const analysis = article.analysis;
 
   const isDefaultBangla = (article.language === 'bn') || /[\u0980-\u09FF]/.test(article.title);
-  const displayTitle = isDefaultBangla
+  const rawTitle = isDefaultBangla
     ? (lang === 'en' ? (article.titleEn || article.title) : article.title)
     : (lang === 'bn' ? (article.titleBn || article.title) : article.title);
+  const displayTitle = decodeHtmlEntities(rawTitle);
 
-  const displaySummary = isDefaultBangla
+  const rawSummary = isDefaultBangla
     ? (lang === 'en' ? (article.summaryEn || article.summary) : article.summary)
     : (lang === 'bn' ? (article.summaryBn || article.summary) : article.summary);
+  const displaySummary = decodeHtmlEntities(rawSummary);
 
   return (
     <article className="editorial-card rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-all duration-200">
