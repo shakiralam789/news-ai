@@ -3,9 +3,19 @@
  * and editorial paragraph formatting for Bengali and English news articles.
  */
 
-export function decodeHtmlEntities(str: string | null | undefined): string {
+export function stripExcerptEllipsis(str: string | null | undefined): string {
   if (!str) return '';
   return str
+    .replace(/\s*\[\s*(?:…|\.{2,}|&hellip;|&#8230;?)\s*\]/gi, '')
+    .replace(/\s*\[…\]/gi, '')
+    .replace(/\s*\[\.\.\.\]/gi, '')
+    .replace(/\s*(?:…|\.{3,})\s*$/g, '')
+    .trim();
+}
+
+export function decodeHtmlEntities(str: string | null | undefined): string {
+  if (!str) return '';
+  const decoded = str
     .replace(/&lsquo;/g, '‘')
     .replace(/&rsquo;/g, '’')
     .replace(/&ldquo;/g, '“')
@@ -44,10 +54,12 @@ export function decodeHtmlEntities(str: string | null | undefined): string {
         return '';
       }
     });
+
+  return stripExcerptEllipsis(decoded);
 }
 
 export function cleanArticleLeadingAndTrailing(text: string, title?: string): string {
-  let cleaned = text.trim();
+  let cleaned = stripExcerptEllipsis(text.trim());
   if (title) {
     const cleanTitle = title.trim();
     if (cleaned.startsWith(cleanTitle)) {
@@ -60,7 +72,7 @@ export function cleanArticleLeadingAndTrailing(text: string, title?: string): st
   }
   // Strip trailing publisher / wire attribution scrap
   cleaned = cleaned.replace(/\s*(সূত্র:[\s\S]*?$|©[\s\S]*?$)/i, '');
-  return cleaned.trim();
+  return stripExcerptEllipsis(cleaned);
 }
 
 export function formatArticleParagraphs(
@@ -76,9 +88,9 @@ export function formatArticleParagraphs(
   const cleaned = cleanArticleLeadingAndTrailing(decoded, title);
 
   // 1. If text has double or single newlines, try splitting on them
-  let paragraphs = cleaned.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  let paragraphs = cleaned.split(/\n\s*\n/).map((p) => stripExcerptEllipsis(p.trim())).filter(Boolean);
   if (paragraphs.length <= 1 && cleaned.includes('\n')) {
-    paragraphs = cleaned.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+    paragraphs = cleaned.split(/\n+/).map((p) => stripExcerptEllipsis(p.trim())).filter(Boolean);
   }
 
   // 2. Filter out raw JSON-LD or publisher boilerplate
@@ -163,5 +175,6 @@ export function formatArticleParagraphs(
     return [decodeHtmlEntities(summary)];
   }
 
-  return filtered.length > 0 ? filtered : [cleaned];
+  const finalParagraphs = filtered.length > 0 ? filtered : [cleaned];
+  return finalParagraphs.map((p) => stripExcerptEllipsis(p)).filter(Boolean);
 }

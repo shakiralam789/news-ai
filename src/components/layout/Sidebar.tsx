@@ -62,7 +62,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
   const otherCategories = categories.filter((c) => !primarySlugs.includes(c.slug));
 
   return (
-    <aside className="w-64 shrink-0 hidden md:flex flex-col gap-6 py-2 pr-5 border-r border-slate-200 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pb-6">
+    <aside className="w-64 xl:w-72 shrink-0 hidden md:flex flex-col gap-6 py-2 pr-5 border-r border-slate-200 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pb-6">
       {/* 1. Intelligence Feeds */}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">

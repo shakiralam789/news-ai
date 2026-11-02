@@ -66,7 +66,7 @@ export function MacroStrip() {
 
   return (
     <div className="w-full bg-white border-b border-slate-200 px-4 py-2.5 overflow-x-auto no-scrollbar shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-6 min-w-max text-xs">
+      <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between gap-6 min-w-max text-xs">
         <div className="flex items-center gap-2 pr-4 border-r border-slate-200 shrink-0">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>

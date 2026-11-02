@@ -167,8 +167,8 @@ export default function SavedArticlesClient() {
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       <Navbar lang={lang} onToggleLang={() => setLang(lang === 'en' ? 'bn' : 'en')} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1">
-        <div className="flex gap-8 items-start">
+      <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 py-6 flex-1">
+        <div className="flex gap-6 xl:gap-8 items-start">
           {/* Left Navigation Sidebar */}
           <Sidebar lang={lang} activeFilter="saved" />
 

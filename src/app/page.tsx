@@ -392,7 +392,7 @@ export default function Home() {
       />
 
       {/* Body Container */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-1 gap-6 items-start">
+      <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 py-6 flex flex-1 gap-6 xl:gap-8 items-start">
         {/* Left Filter Sidebar */}
         <Sidebar
           activeFilter={activeFilter}
@@ -402,7 +402,7 @@ export default function Home() {
         />
 
         {/* Center Main Feed */}
-        <main className="flex-1 min-w-0 flex flex-col gap-6">
+        <main className="flex-1 min-w-0 max-w-2xl 2xl:max-w-3xl mx-auto flex flex-col gap-6 w-full">
           {/* Top Hero / Calibrate Radar Banner */}
           {!user && (
             <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -593,7 +593,7 @@ export default function Home() {
         </main>
 
         {/* Right Intelligence Context & Watchlist Column */}
-        <aside className="w-80 shrink-0 hidden lg:flex flex-col gap-6 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 pb-6">
+        <aside className="w-80 xl:w-88 2xl:w-96 shrink-0 hidden lg:flex flex-col gap-6 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 pb-6">
           {/* Dynamic What to Watch This Week derived from live articles */}
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-900 text-xs font-extrabold uppercase tracking-wider font-mono">

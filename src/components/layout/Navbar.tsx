@@ -137,7 +137,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-50 nav-blur">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
           {/* Logo & Radar status */}
           <div className="flex items-center gap-3 shrink-0">
@@ -157,7 +157,7 @@ export function Navbar({
           </div>
 
           {/* Functional Search bar */}
-          <div className="flex-1 max-w-md relative" ref={searchContainerRef}>
+          <div className="flex-1 max-w-md lg:max-w-lg xl:max-w-xl relative" ref={searchContainerRef}>
             <form onSubmit={handleSubmit} className="relative w-full">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
