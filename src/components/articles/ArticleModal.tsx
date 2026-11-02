@@ -950,19 +950,10 @@ export function ArticleModal({
                 {/* Headline */}
                 <h1
                   id="modal-article-title"
-                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug mb-4"
+                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug mb-5"
                 >
                   {displayTitle}
                 </h1>
-
-                {/* Executive Summary Callout */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border-l-4 border-emerald-500 border-t border-r border-b border-emerald-100/70 mb-6 text-sm sm:text-base leading-relaxed text-slate-800">
-                  <div className="flex items-center gap-1.5 text-emerald-800 font-mono font-bold text-xs uppercase tracking-wider mb-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{t('executiveTakeaway')}</span>
-                  </div>
-                  <p className="font-medium text-slate-800 leading-relaxed">{displaySummary}</p>
-                </div>
 
                 {/* Cover Image Banner */}
                 {article.imageUrl && !imgError && (
