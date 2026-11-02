@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -103,29 +103,37 @@ export function ArticleModal({
 
   const modalRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const scrollRafId = useRef<number | null>(null);
 
-  // Scroll spy to update activeSection when user scrolls modal content
+  // Fast, layout-free scroll spy to update activeSection without causing forced reflow
   const handleModalScroll = () => {
-    if (!contentRef.current) return;
-    const containerTop = contentRef.current.getBoundingClientRect().top;
+    if (scrollRafId.current) return;
+    scrollRafId.current = requestAnimationFrame(() => {
+      scrollRafId.current = null;
+      if (!contentRef.current) return;
+      const scrollTop = contentRef.current.scrollTop;
 
-    const sections: Array<{ id: string; key: 'story' | 'chat' | 'entities' }> = [
-      { id: 'section-story', key: 'story' },
-      { id: 'section-chat', key: 'chat' },
-      { id: 'section-entities', key: 'entities' },
-    ];
+      const chatEl = document.getElementById('section-chat');
+      const entitiesEl = document.getElementById('section-entities');
 
-    for (let i = sections.length - 1; i >= 0; i--) {
-      const el = document.getElementById(sections[i].id);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top - containerTop <= 180) {
-          setActiveSection(sections[i].key);
-          break;
-        }
+      let current: 'story' | 'chat' | 'entities' = 'story';
+      if (entitiesEl && entitiesEl.offsetTop - 240 <= scrollTop) {
+        current = 'entities';
+      } else if (chatEl && chatEl.offsetTop - 240 <= scrollTop) {
+        current = 'chat';
       }
-    }
+
+      setActiveSection((prev) => (prev !== current ? current : prev));
+    });
   };
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafId.current) {
+        cancelAnimationFrame(scrollRafId.current);
+      }
+    };
+  }, []);
 
   // Sync saved state from props
   useEffect(() => {
@@ -553,8 +561,6 @@ export function ArticleModal({
     );
   };
 
-  if (!isOpen || !articleId) return null;
-
   const handleToggleSave = async () => {
     if (!article) return;
     const nextSaved = !saved;
@@ -611,6 +617,12 @@ export function ArticleModal({
           : (article?.content || article?.summary))
   ) || '';
   const displayContent = decodeHtmlEntities(rawContent);
+
+  // Memoize paragraph formatting so heavy regex/parsing doesn't re-run on every scroll tick
+  const formattedParagraphs = useMemo(
+    () => formatArticleParagraphs(displayContent, displayTitle, displaySummary),
+    [displayContent, displayTitle, displaySummary],
+  );
 
   const analysis = isDefaultBangla
     ? (articleLang === 'en' ? (translatedEn?.analysis || article?.analysis) : article?.analysis)
@@ -707,6 +719,8 @@ export function ArticleModal({
     ];
   })();
 
+  if (!isOpen || !articleId) return null;
+
   return (
     <div
       role="dialog"
@@ -721,7 +735,7 @@ export function ArticleModal({
     >
       <div
         ref={modalRef}
-        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200/90 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 transform-gpu isolate"
       >
         {/* ─── Sticky Modal Header Bar ───────────────────────────────────────── */}
         <header className="px-5 sm:px-7 py-3.5 border-b border-slate-100 bg-white/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 z-10">
@@ -888,7 +902,8 @@ export function ArticleModal({
         <div
           ref={contentRef}
           onScroll={handleModalScroll}
-          className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-8 scroll-smooth"
+          className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 space-y-8 bg-white overscroll-contain transform-gpu"
+          style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {isLoading && !article ? (
             <div className="py-24 flex flex-col items-center justify-center">
@@ -989,15 +1004,11 @@ export function ArticleModal({
                 </h3>
 
                 <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-5">
-                  {(() => {
-                    const paragraphs = formatArticleParagraphs(displayContent, displayTitle, displaySummary);
-
-                    return paragraphs.map((paragraph, idx) => (
-                      <p key={idx} className="leading-relaxed text-slate-800 font-normal">
-                        {paragraph}
-                      </p>
-                    ));
-                  })()}
+                  {formattedParagraphs.map((paragraph, idx) => (
+                    <p key={idx} className="leading-relaxed text-slate-800 font-normal">
+                      {paragraph}
+                    </p>
+                  ))}
                 </div>
               </section>
             </div>

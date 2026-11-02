@@ -17,6 +17,7 @@ import {
   TrendingUp,
   AlertTriangle,
   ArrowRight,
+  ArrowDown,
   ShieldCheck,
   Calendar,
   Network,
@@ -188,7 +189,7 @@ export default function Home() {
   }, [user]);
 
   // PAGE_SIZE for Infinite Scroll Pagination (like Facebook)
-  const PAGE_SIZE = 10;
+  const PAGE_SIZE = 12;
 
   const buildEndpoint = (pageNum: number, currentLang: string) => {
     const queryParams = new URLSearchParams();
@@ -348,16 +349,17 @@ export default function Home() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoading && !isLoadingMore) {
+        // Auto-load up to 36 articles (3 pages), then require manual user click to avoid DOM overload
+        if (entries[0].isIntersecting && hasMore && !isLoading && !isLoadingMore && articles.length < 36) {
           loadMoreArticles();
         }
       },
-      { threshold: 0.1, rootMargin: '400px' },
+      { threshold: 0.1, rootMargin: '120px' },
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, isLoadingMore, page, activeFilter, searchQuery, lang, user]);
+  }, [hasMore, isLoading, isLoadingMore, page, activeFilter, searchQuery, lang, user, articles.length]);
 
   // Load dynamic monitored sources
   useEffect(() => {
@@ -570,6 +572,15 @@ export default function Home() {
                     <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
                     <span>Loading more intelligence dispatches...</span>
                   </div>
+                )}
+                {hasMore && !isLoadingMore && articles.length >= 36 && (
+                  <button
+                    onClick={() => loadMoreArticles()}
+                    className="my-3 px-6 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 font-bold text-xs font-mono shadow-2xs transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>Load More Intelligence Dispatches</span>
+                    <ArrowDown className="w-4 h-4 text-emerald-600" />
+                  </button>
                 )}
                 {!hasMore && articles.length > 0 && (
                   <div className="py-6 text-center text-xs font-mono text-slate-400 border-t border-slate-100 w-full mt-2">

@@ -74,7 +74,7 @@ export function ArticleCard({
   const displaySummary = decodeHtmlEntities(rawSummary);
 
   return (
-    <article className="editorial-card rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-all duration-200">
+    <article className="editorial-card rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-all duration-200 [content-visibility:auto] [contain-intrinsic-size:0_520px]">
       {/* Header bar: Source + Verification Score + Time */}
       <div className="px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 text-xs">
         <div className="flex items-center gap-2.5">
@@ -106,6 +106,8 @@ export function ArticleCard({
               <img
                 src={article.imageUrl}
                 alt={article.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                 onError={() => setImgError(true)}
