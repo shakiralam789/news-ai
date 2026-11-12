@@ -403,77 +403,7 @@ export default function Home() {
 
         {/* Center Main Feed */}
         <main className="flex-1 min-w-0 max-w-2xl 2xl:max-w-3xl mx-auto flex flex-col gap-6 w-full">
-          {/* Top Hero / Calibrate Radar Banner */}
-          {!user && (
-            <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="max-w-xl">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-mono font-bold mb-2">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>DYNAMIC INTELLIGENCE RADAR FOR BANGLADESH</span>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Understand what Bangladesh news means for your business & career.
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Real-time dynamic synthesis of Bangladesh&apos;s leading newspapers and official records into 6 direct answers: what happened, why, why it matters, career impact, predictions, and evidence to monitor.
-                </p>
-              </div>
-
-              <Link
-                href="/onboarding"
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wide uppercase transition-all shadow-sm shrink-0 flex items-center gap-2"
-              >
-                <span>Calibrate Radar</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          )}
-
-          {/* Live Intelligence Stream Header */}
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
-              </span>
-              <h2 className="text-sm font-extrabold tracking-tight text-slate-900 font-mono uppercase">
-                {t('liveStream')}
-              </h2>
-            </div>
-
-            <div className="text-xs text-slate-500 font-mono font-medium">
-              {t('showing')} <span className="text-slate-900 font-bold">{articles.length}</span> {t('verifiedArticles')}
-            </div>
-          </div>
-
-          {/* AI Interest Personalization Banner */}
-          {user && (
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border border-emerald-200/80 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <span>{t('aiRadarActive')}</span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-emerald-200 text-emerald-900">
-                      LIVE
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-slate-600">
-                    AI automatically surfaces news from verified national publishers matching your interests.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/onboarding"
-                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline shrink-0"
-              >
-                {t('adjustInterests')}
-              </Link>
-            </div>
-          )}
-
+         
           {/* Active Search Filter Banner */}
           {searchQuery.trim() && (
             <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs shadow-2xs">

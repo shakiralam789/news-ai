@@ -400,26 +400,9 @@ export function ArticleModal({
     };
   }, [articleId, isOpen, articleLang]);
 
-  // Initialize Grounded AI Chat with friendly welcoming greeting
+  // Clear chat messages on article change or modal close
   useEffect(() => {
-    if (!articleId || !isOpen) {
-      setChatMessages([]);
-      return;
-    }
-
-    const greeting =
-      articleLang === 'bn'
-        ? 'আসসালামু আলাইকুম / নমস্কার! আমি রাডার এআই (Radar AI)। এই সংবাদটির কোনো বিশেষ তথ্য, প্রভাব বা ভবিষ্যৎ পরিণতি সম্পর্কে আপনার যেকোনো প্রশ্ন নিচে করতে পারেন।'
-        : 'Hello! I am Radar AI. Feel free to ask me any question about the background, implications, or future outcomes related to this report.';
-
-    setChatMessages([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content: greeting,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
+    setChatMessages([]);
   }, [articleId, isOpen, articleLang]);
 
   // Chat message submission
@@ -507,19 +490,7 @@ export function ArticleModal({
   };
 
   const handleResetChat = () => {
-    const greeting =
-      articleLang === 'bn'
-        ? 'আসসালামু আলাইকুম / নমস্কার! আমি রাডার এআই (Radar AI)। এই প্রতিবেদনটির প্রেক্ষাপট, জাতীয় প্রভাব বা ভবিষ্যৎ পরিস্থিতি নিয়ে আপনার যেকোনো প্রশ্ন নিচে জিজ্ঞাসা করতে পারেন।'
-        : 'Hello! I am Radar AI. Feel free to ask me anything about the background, implications, or future outlook related to this report.';
-
-    setChatMessages([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content: greeting,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
+    setChatMessages([]);
   };
 
   // Helper to cleanly render AI responses with markdown formatting (bold, bullet points)
@@ -1052,97 +1023,96 @@ export function ArticleModal({
 
                 {/* Message Scrollable Container */}
                 <div className="p-4 sm:p-6 max-h-[440px] overflow-y-auto space-y-4 bg-slate-50/30">
-                  {chatMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      {msg.role === 'assistant' && (
-                        <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                          <Bot className="w-4 h-4" />
-                        </div>
-                      )}
+                  {chatMessages.length === 0 ? (
+                    <div className="py-2 flex flex-col gap-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono font-semibold text-slate-500 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>{articleLang === 'bn' ? 'সংবাদ সংক্রান্ত অনুসন্ধানসমূহ:' : 'Article-specific inquiries:'}</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          Article Grounded
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {activeSuggestedInquiries.map((chip, cIdx) => (
+                          <button
+                            key={cIdx}
+                            onClick={() => handleSendMessage(chip.label)}
+                            disabled={isChatLoading}
+                            className="px-3.5 py-3 rounded-2xl bg-white hover:bg-emerald-50/70 border border-slate-200/90 hover:border-emerald-300 text-slate-800 hover:text-emerald-950 text-xs font-medium transition-all shadow-2xs cursor-pointer text-left flex items-start gap-2.5 group leading-snug"
+                          >
+                            <span className="shrink-0 mt-0.5">{chip.icon}</span>
+                            <span className="group-hover:translate-x-0.5 transition-transform line-clamp-3">{chip.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    chatMessages.map((msg) => (
                       <div
-                        className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3.5 text-xs sm:text-sm leading-relaxed ${
-                          msg.role === 'user'
-                            ? 'bg-slate-900 text-white shadow-2xs rounded-tr-sm'
-                            : 'bg-white border border-slate-200 text-slate-800 shadow-2xs rounded-tl-sm border-l-2 border-l-emerald-500'
-                        }`}
+                        key={msg.id}
+                        className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                       >
-                        <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-70">
-                          <span className="font-bold">
-                            {msg.role === 'user' ? 'You' : 'Radar AI'}
-                          </span>
-                          <span className="font-mono">{msg.timestamp}</span>
+                        {msg.role === 'assistant' && (
+                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                            <Bot className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div
+                          className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3.5 text-xs sm:text-sm leading-relaxed ${
+                            msg.role === 'user'
+                              ? 'bg-slate-900 text-white shadow-2xs rounded-tr-sm'
+                              : 'bg-white border border-slate-200 text-slate-800 shadow-2xs rounded-tl-sm border-l-2 border-l-emerald-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3 mb-1.5 text-[10px] opacity-70">
+                            <span className="font-bold">
+                              {msg.role === 'user' ? 'You' : 'Radar AI'}
+                            </span>
+                            <span className="font-mono">{msg.timestamp}</span>
+                          </div>
+
+                          {/* Formatted Content */}
+                          {msg.role === 'assistant' ? (
+                            renderFormattedMessage(msg.content)
+                          ) : (
+                            <div className="whitespace-pre-wrap font-normal">
+                              {msg.content}
+                            </div>
+                          )}
+
+                          {/* Copy button for AI replies */}
+                          {msg.role === 'assistant' && (
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-end">
+                              <button
+                                onClick={() => handleCopyText(msg.id, msg.content)}
+                                className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-700 transition-colors cursor-pointer"
+                                title="Copy response"
+                              >
+                                {copiedMessageId === msg.id ? (
+                                  <>
+                                    <Check className="w-3 h-3 text-emerald-600" />
+                                    <span className="text-emerald-600">Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3 h-3" />
+                                    <span>Copy</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </div>
-
-                        {/* Formatted Content */}
-                        {msg.role === 'assistant' ? (
-                          renderFormattedMessage(msg.content)
-                        ) : (
-                          <div className="whitespace-pre-wrap font-normal">
-                            {msg.content}
-                          </div>
-                        )}
-
-                        {/* Interactive Click-to-Ask Suggestions on Welcome Message */}
-                        {msg.id === 'welcome' && (
-                          <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-col gap-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-mono font-semibold text-slate-500 flex items-center gap-1.5">
-                                <Sparkles className="w-3 h-3 text-emerald-600" />
-                                <span>Article-specific inquiries:</span>
-                              </span>
-                              <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                Article Grounded
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {activeSuggestedInquiries.map((chip, cIdx) => (
-                                <button
-                                  key={cIdx}
-                                  onClick={() => handleSendMessage(chip.label)}
-                                  disabled={isChatLoading}
-                                  className="px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/90 hover:border-emerald-300 text-slate-800 hover:text-emerald-950 text-xs font-medium transition-all shadow-2xs cursor-pointer text-left flex items-start gap-2 group leading-snug"
-                                >
-                                  <span className="shrink-0 mt-0.5">{chip.icon}</span>
-                                  <span className="group-hover:translate-x-0.5 transition-transform line-clamp-3">{chip.label}</span>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Copy button for AI replies */}
-                        {msg.role === 'assistant' && msg.id !== 'welcome' && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-end">
-                            <button
-                              onClick={() => handleCopyText(msg.id, msg.content)}
-                              className="flex items-center gap-1 text-[11px] font-mono text-slate-400 hover:text-emerald-700 transition-colors cursor-pointer"
-                              title="Copy response"
-                            >
-                              {copiedMessageId === msg.id ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                  <span className="text-emerald-600">Copied</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3 h-3" />
-                                  <span>Copy</span>
-                                </>
-                              )}
-                            </button>
+                        {msg.role === 'user' && (
+                          <div className="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                            <User className="w-4 h-4 text-slate-300" />
                           </div>
                         )}
                       </div>
-                      {msg.role === 'user' && (
-                        <div className="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                          <User className="w-4 h-4 text-slate-300" />
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    ))
+                  )}
 
                   {isChatLoading && (
                     <div className="flex gap-3 justify-start">

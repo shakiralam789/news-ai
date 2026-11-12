@@ -188,7 +188,7 @@ export default function SavedArticlesClient() {
                   <div className="flex items-center gap-2">
                     <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
                       <Bookmark className="w-6 h-6 text-emerald-600 fill-emerald-100" />
-                      <span>Saved News Dossiers</span>
+                      <span>Saved News</span>
                     </h1>
                     <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                       {filteredArticles.length}

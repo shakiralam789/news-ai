@@ -32,7 +32,7 @@ export const TRANSLATIONS = {
     jobsRecruitment: 'Jobs & Opportunities',
     moreSectors: 'More Specialized Sectors',
     personalVault: 'Personal Vault',
-    savedDossiers: 'Saved News Dossiers',
+    savedDossiers: 'Saved News',
     verificationSources: 'Verification & Sources',
     newsSourcesHealth: 'News Sources (Health)',
     adminIndicators: 'Economic Indicators',
@@ -49,7 +49,7 @@ export const TRANSLATIONS = {
     adminManagement: 'Admin Management',
     adminDashboard: 'Admin Dashboard',
     usersDirectory: 'Users & Member Directory',
-    manageInterests: 'Manage Interest Sectors',
+    manageInterests: 'Manage Interest',
 
     // Feed Header & Pills
     liveStream: 'Live Intelligence Stream',
