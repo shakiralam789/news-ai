@@ -1,5 +1,14 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  const backendBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1').replace(/\/api\/v1\/?$/, '');
+  return `${backendBase}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
 export interface UserProfile {
   id?: string;
   userId?: string;
@@ -8,6 +17,8 @@ export interface UserProfile {
   company?: string | null;
   location?: string | null;
   bio?: string | null;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
 }
 
 export interface User {

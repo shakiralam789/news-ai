@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   Compass,
+  Trophy,
   Zap,
   TrendingUp,
   BrainCircuit,
@@ -106,7 +107,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
             }`}
           >
             <div className="flex items-center gap-2.5 truncate">
-              <span className="text-sm shrink-0">⚽</span>
+              <Trophy className={`w-4 h-4 shrink-0 ${activeFilter === 'sports' ? 'text-emerald-700' : 'text-slate-500'}`} />
               <span className="truncate">Sports & Athletics</span>
             </div>
           </button>

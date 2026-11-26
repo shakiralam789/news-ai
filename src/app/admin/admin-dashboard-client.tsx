@@ -22,6 +22,7 @@ import {
   Activity,
   Globe,
   Compass,
+  Trophy,
   Users,
   Lock,
 } from 'lucide-react';
@@ -243,8 +244,8 @@ export default function AdminDashboardClient() {
         <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider font-mono">Sports News</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center text-sm font-bold">
-              ⚽
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center">
+              <Trophy className="w-4 h-4 text-emerald-700" />
             </div>
           </div>
           <div>

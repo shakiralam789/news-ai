@@ -19,6 +19,7 @@ import {
 import { Article, api } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
 import { decodeHtmlEntities } from '../../lib/text-utils';
+import { formatBangladeshTime } from '../../lib/date-utils';
 
 interface ArticleCardProps {
   article: Article;
@@ -76,19 +77,19 @@ export function ArticleCard({
   return (
     <article className="editorial-card rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-all duration-200 [content-visibility:auto] [contain-intrinsic-size:0_520px]">
       {/* Header bar: Source + Verification Score + Time */}
-      <div className="px-6 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 text-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="font-bold text-slate-800 text-sm">{article.source.name}</span>
+      <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-100 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-slate-800 text-xs sm:text-sm">{article.source.name}</span>
           <span className="text-slate-300">•</span>
         </div>
 
-        <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
-          <span>{new Date(article.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+        <div className="flex items-center gap-2 text-slate-500 font-mono text-[11px] sm:text-xs">
+          <span>{formatBangladeshTime(article.publishedAt)}</span>
         </div>
       </div>
 
       {/* Main Content Area */}
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
 
         {/* Article Image Banner */}
         {article.imageUrl && !imgError && (

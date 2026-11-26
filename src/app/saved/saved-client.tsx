@@ -78,7 +78,7 @@ export default function SavedArticlesClient() {
                   slug: t.topic,
                   nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
                   nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-                  icon: t.topic === 'sports' ? '⚽' : '📌',
+                  icon: t.topic === 'sports' ? 'trophy' : 'tag',
                 },
               })) || [],
             analysis: firstAnalysis
@@ -173,7 +173,7 @@ export default function SavedArticlesClient() {
           <Sidebar lang={lang} activeFilter="saved" />
 
           {/* Main Saved Content Column */}
-          <main className="flex-1 min-w-0 flex flex-col gap-6">
+          <main className="flex-1 min-w-0 flex flex-col gap-6 max-w-2xl 2xl:max-w-3xl mx-auto">
             {/* Header Breadcrumb & Actions */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-3">
@@ -330,7 +330,7 @@ export default function SavedArticlesClient() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-5">
+                  <div className="flex-1 min-w-0 max-w-2xl 2xl:max-w-3xl mx-auto flex flex-col gap-6 w-full">
                     {filteredArticles.map((article) => (
                       <ArticleCard
                         key={article.id}
@@ -348,7 +348,7 @@ export default function SavedArticlesClient() {
           </main>
 
           {/* Right Column Context */}
-          <aside className="w-80 shrink-0 hidden lg:flex flex-col gap-6 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 pb-6">
+          <aside className="w-80 xl:w-88 2xl:w-96 shrink-0 hidden lg:flex flex-col gap-6 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 pb-6">
             {/* Vault Summary Card */}
             <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col gap-3">
               <div className="flex items-center gap-2 text-slate-900 text-xs font-extrabold uppercase tracking-wider font-mono">

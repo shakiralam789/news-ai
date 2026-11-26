@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { api, FullUser } from '../../../lib/api';
+import { api, FullUser, resolveMediaUrl } from '../../../lib/api';
 import { useAuth } from '../../../providers/auth-context';
 import { Navbar } from '../../../components/layout/Navbar';
 import {
@@ -147,69 +147,94 @@ export default function MemberProfileClient({ userId }: { userId: string }) {
         )}
 
         {/* Hero Dossier Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 text-white shadow-xl">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-1/3 -mb-10 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
-              <div
-                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl flex items-center justify-center font-black text-2xl shadow-xl shrink-0 ${
-                  isAdmin
-                    ? 'bg-purple-600 text-white shadow-purple-600/30'
-                    : 'bg-emerald-500 text-slate-950 shadow-emerald-500/20'
-                }`}
-              >
-                {initial}
+        <div className="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 shadow-xl flex flex-col text-white">
+          {/* Cover Photo Banner */}
+          <div className="relative h-40 sm:h-52 w-full bg-slate-950 overflow-hidden">
+            {member.profile?.coverUrl ? (
+              <img
+                src={resolveMediaUrl(member.profile.coverUrl)}
+                alt={`${member.name || 'Member'} cover`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-r from-slate-950 via-slate-900 to-purple-950 relative">
+                <div className="absolute top-0 right-0 -mt-10 -mr-10 w-80 h-80 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute bottom-0 left-1/3 -mb-10 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+                <div className="absolute inset-0 bg-[radial-gradient(#a855f7_1px,transparent_1px)] [background-size:24px_24px] opacity-15" />
               </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-black/30 pointer-events-none" />
+          </div>
 
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-xl sm:text-2xl font-black text-white">
-                    {member.name || 'Radar Reader'}
-                  </h1>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${
-                      isAdmin
-                        ? 'bg-purple-500/20 border border-purple-400/40 text-purple-300'
-                        : 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
-                    }`}
-                  >
-                    {member.role}
-                  </span>
-                  {member.isActive === false && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500 text-rose-300 text-[10px] font-mono font-bold uppercase">
-                      Suspended
-                    </span>
+          <div className="relative px-6 sm:px-8 pb-6 sm:pb-8 pt-0 z-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 -mt-10 sm:-mt-14">
+              <div className="flex items-center gap-5">
+                <div
+                  className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden border-4 border-slate-900 flex items-center justify-center font-black text-2xl shadow-xl shrink-0 ${
+                    isAdmin
+                      ? 'bg-purple-600 text-white shadow-purple-600/30'
+                      : 'bg-emerald-500 text-slate-950 shadow-emerald-500/20'
+                  }`}
+                >
+                  {member.profile?.avatarUrl ? (
+                    <img
+                      src={resolveMediaUrl(member.profile.avatarUrl)}
+                      alt={member.name || 'Member Avatar'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    initial
                   )}
                 </div>
 
-                <p className="text-xs text-slate-400 flex items-center gap-1.5 font-mono">
-                  <Mail className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{member.email}</span>
-                </p>
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h1 className="text-xl sm:text-2xl font-black text-white">
+                      {member.name || 'Radar Reader'}
+                    </h1>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider ${
+                        isAdmin
+                          ? 'bg-purple-500/20 border border-purple-400/40 text-purple-300'
+                          : 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
+                      }`}
+                    >
+                      {member.role}
+                    </span>
+                    {member.isActive === false && (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500 text-rose-300 text-[10px] font-mono font-bold uppercase">
+                        Suspended
+                      </span>
+                    )}
+                  </div>
 
-                {member.profile?.profession && (
-                  <p className="text-xs text-emerald-400 font-semibold mt-1">
-                    {member.profile.profession} {member.profile.company ? `at ${member.profile.company}` : ''}
+                  <p className="text-xs text-slate-400 flex items-center gap-1.5 font-mono">
+                    <Mail className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{member.email}</span>
                   </p>
-                )}
-              </div>
-            </div>
 
-            {/* Quick Metrics */}
-            <div className="flex items-center gap-4 text-xs font-mono">
-              <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center min-w-[90px]">
-                <span className="block text-xl font-black text-white">
-                  {member.interestCategories?.length || 0}
-                </span>
-                <span className="text-[10px] text-slate-400 uppercase">Sectors</span>
+                  {member.profile?.profession && (
+                    <p className="text-xs text-emerald-400 font-semibold mt-1">
+                      {member.profile.profession} {member.profile.company ? `at ${member.profile.company}` : ''}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center min-w-[90px]">
-                <span className="block text-xl font-black text-emerald-400">
-                  {member._count?.savedArticles || 0}
-                </span>
-                <span className="text-[10px] text-slate-400 uppercase">Saved</span>
+
+              {/* Quick Metrics */}
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center min-w-[90px]">
+                  <span className="block text-xl font-black text-white">
+                    {member.interestCategories?.length || 0}
+                  </span>
+                  <span className="text-[10px] text-slate-400 uppercase">Sectors</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700 text-center min-w-[90px]">
+                  <span className="block text-xl font-black text-emerald-400">
+                    {member._count?.savedArticles || 0}
+                  </span>
+                  <span className="text-[10px] text-slate-400 uppercase">Saved</span>
+                </div>
               </div>
             </div>
           </div>

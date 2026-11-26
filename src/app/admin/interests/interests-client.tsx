@@ -27,6 +27,7 @@ import {
   X,
   Search,
   Users,
+  Trophy,
   FileText,
 } from 'lucide-react';
 
@@ -378,7 +379,7 @@ export default function AdminInterestsClient() {
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider font-mono">Sports Included</span>
-              <span className="text-lg">⚽</span>
+              <Trophy className="w-5 h-5 text-emerald-600" />
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-black text-emerald-700">
@@ -603,7 +604,7 @@ export default function AdminInterestsClient() {
                     onChange={(e) => setFormIcon(e.target.value)}
                     maxLength={4}
                     className="w-full text-center text-xl py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-emerald-600"
-                    placeholder="⚽"
+                    placeholder="📌"
                   />
                 </div>
                 <div className="col-span-3">

@@ -28,11 +28,14 @@ import {
   MessageSquare,
   RotateCcw,
   Globe,
+  Tag,
+  Trophy,
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
 import { localizeAnalysis } from '../../lib/translations';
 import { decodeHtmlEntities, formatArticleParagraphs } from '../../lib/text-utils';
+import { formatBangladeshFull } from '../../lib/date-utils';
 
 interface ArticleModalProps {
   articleId: string | null;
@@ -218,7 +221,7 @@ export function ArticleModal({
                 slug: t.topic,
                 nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
                 nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-                icon: t.topic === 'sports' ? '⚽' : '📌',
+                icon: t.topic === 'sports' ? '🏆' : '📌',
               },
             })) || [],
           entities: data.entities || [],
@@ -713,7 +716,11 @@ export function ArticleModal({
           <div className="flex items-center gap-2.5 min-w-0">
             {article?.topics?.[0]?.category && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
-                <span>{article.topics[0].category.icon || '📌'}</span>
+                {article.topics[0]?.category?.slug === 'sports' ? (
+                  <Trophy className="w-3.5 h-3.5 text-emerald-700" />
+                ) : (
+                  <Tag className="w-3.5 h-3.5 text-emerald-700" />
+                )}
                 <span>
                   {articleLang === 'en'
                     ? article.topics[0].category.nameEn
@@ -911,15 +918,7 @@ export function ArticleModal({
 
                   <div className="flex items-center gap-2 text-slate-500 font-mono text-xs">
                     <Clock className="w-3.5 h-3.5" />
-                    <span>
-                      {new Date(article.publishedAt).toLocaleDateString('en-US', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                    <span>{formatBangladeshFull(article.publishedAt)}</span>
                   </div>
                 </div>
 

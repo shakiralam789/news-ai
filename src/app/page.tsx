@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../components/layout/Navbar';
 import { Sidebar } from '../components/layout/Sidebar';
+import { MobileCategoryBar } from '../components/layout/MobileCategoryBar';
 import { MacroStrip } from '../components/macro/MacroStrip';
 import { ArticleCard } from '../components/articles/ArticleCard';
 import { ArticleModal } from '../components/articles/ArticleModal';
@@ -26,6 +27,7 @@ import {
   Bookmark,
   Search,
   Loader2,
+  Clock,
 } from 'lucide-react';
 
 export default function Home() {
@@ -62,6 +64,22 @@ export default function Home() {
     }
     return '';
   });
+
+  // Live current date display
+  const [formattedToday, setFormattedToday] = useState('Today');
+
+  useEffect(() => {
+    const now = new Date();
+    const bstTime = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+    const y = bstTime.getUTCFullYear();
+    const m = String(bstTime.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(bstTime.getUTCDate()).padStart(2, '0');
+    const tStr = `${y}-${m}-${d}`;
+    try {
+      const td = new Date(`${tStr}T12:00:00Z`);
+      setFormattedToday(td.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+    } catch {}
+  }, [lang]);
 
   const [articles, setArticles] = useState<Article[]>([]);
   const [sources, setSources] = useState<NewsSource[]>([]);
@@ -197,6 +215,9 @@ export default function Home() {
     queryParams.set('limit', String(PAGE_SIZE));
     queryParams.set('lang', currentLang);
 
+    // Strictly fetch only today's news in feed
+    queryParams.set('date', 'today');
+
     if (searchQuery.trim()) {
       queryParams.set('search', searchQuery.trim());
       if (activeFilter !== 'all' && activeFilter !== 'saved') {
@@ -244,7 +265,7 @@ export default function Home() {
             slug: t.topic,
             nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
             nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-            icon: t.topic === 'sports' ? '⚽' : '📌',
+            icon: t.topic === 'sports' ? 'trophy' : 'tag',
           },
         })) || [],
       analysis: firstAnalysis
@@ -402,7 +423,37 @@ export default function Home() {
         />
 
         {/* Center Main Feed */}
-        <main className="flex-1 min-w-0 max-w-2xl 2xl:max-w-3xl mx-auto flex flex-col gap-6 w-full">
+        <main className="flex-1 min-w-0 flex flex-col gap-6 max-w-2xl 2xl:max-w-3xl mx-auto">
+          {/* Mobile Category Pill Bar */}
+          <MobileCategoryBar
+            activeFilter={activeFilter}
+            onSelectFilter={(slug) => setActiveFilter(slug)}
+          />
+
+          {/* Today's News Status Bar */}
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs text-xs">
+            <div className="flex items-center gap-2 text-slate-800 font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+              </span>
+              <span className="font-bold text-slate-900">Today&rsquo;s News</span>
+              <span className="text-slate-300">•</span>
+              <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
+                {formattedToday}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+              <Clock className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="hidden sm:inline">Live Dispatches</span>
+              {!isLoading && (
+                <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                  {articles.length} {articles.length === 1 ? 'dispatch' : 'dispatches'}
+                </span>
+              )}
+            </div>
+          </div>
          
           {/* Active Search Filter Banner */}
           {searchQuery.trim() && (
@@ -473,9 +524,13 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  <Compass className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-                  <h3 className="font-bold text-slate-800 text-sm">{t('noArticlesCategory')}</h3>
-                  <p className="text-xs text-slate-500 mt-1">{t('switchFilterPrompt')}</p>
+                  <Calendar className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                  <h3 className="font-bold text-slate-800 text-sm">
+                    No intelligence reports published for today yet
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    New dispatches will appear here automatically as they are verified and published throughout the day.
+                  </p>
                 </>
               )}
             </div>

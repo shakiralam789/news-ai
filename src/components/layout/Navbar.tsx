@@ -15,9 +15,18 @@ import {
   X,
   Loader2,
   ArrowRight,
+  Menu,
+  Sliders,
+  Compass,
+  Trophy,
+  Zap,
+  TrendingUp,
+  Layers,
+  BrainCircuit,
+  Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-context';
-import { api } from '../../lib/api';
+import { api, InterestCategory, resolveMediaUrl } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
 
 export function Navbar({
@@ -39,12 +48,23 @@ export function Navbar({
   const lang = propLang || globalLang;
   const onToggleLang = propOnToggleLang || globalToggleLang;
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [categories, setCategories] = useState<InterestCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery || '');
   const [quickResults, setQuickResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showQuickResults, setShowQuickResults] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Load categories for mobile drawer
+  useEffect(() => {
+    api.get<InterestCategory[]>('/interests/categories')
+      .then((data) => setCategories(data || []))
+      .catch(() => {});
+  }, []);
 
   // Sync external search query if provided
   useEffect(() => {
@@ -137,19 +157,19 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-50 nav-blur">
-      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
+      <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-2 sm:gap-4">
           {/* Logo & Radar status */}
-          <div className="flex items-center gap-3 shrink-0">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-md group-hover:bg-emerald-700 transition-colors">
-                <Radio className="w-5 h-5 text-white animate-pulse" />
+          <div className={`items-center gap-2.5 sm:gap-3 shrink-0 ${isMobileSearchOpen ? 'hidden sm:flex' : 'flex'}`}>
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-md group-hover:bg-emerald-700 transition-colors">
+                <Radio className="w-4 h-4 sm:w-5 sm:h-5 text-white animate-pulse" />
               </div>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-base tracking-tight text-slate-900 flex items-center gap-1.5">
+              <div className="hidden sm:flex flex-col">
+                <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 flex items-center gap-1.5">
                   BANGLADESH <span className="text-emerald-700">RADAR</span>
                 </span>
-                <span className="text-[10px] text-slate-500 font-mono tracking-wider uppercase -mt-0.5">
+                <span className="hidden sm:inline text-[10px] text-slate-500 font-mono tracking-wider uppercase -mt-0.5">
                   {t('brandSubtitle')}
                 </span>
               </div>
@@ -157,7 +177,12 @@ export function Navbar({
           </div>
 
           {/* Functional Search bar */}
-          <div className="flex-1 max-w-md lg:max-w-lg xl:max-w-xl relative" ref={searchContainerRef}>
+          <div
+            className={`flex-1 max-w-md lg:max-w-lg xl:max-w-xl relative ${
+              isMobileSearchOpen ? 'flex' : 'hidden sm:block'
+            }`}
+            ref={searchContainerRef}
+          >
             <form onSubmit={handleSubmit} className="relative w-full">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
@@ -179,10 +204,20 @@ export function Navbar({
                   <button
                     type="button"
                     onClick={handleClear}
-                    className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+                    className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
                     title="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {isMobileSearchOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileSearchOpen(false)}
+                    className="sm:hidden p-1 rounded text-slate-500 hover:text-slate-700 cursor-pointer"
+                    aria-label="Close search"
+                  >
+                    <X className="w-4 h-4" />
                   </button>
                 )}
                 <button
@@ -251,8 +286,23 @@ export function Navbar({
             )}
           </div>
 
+          {/* Mobile Search Icon (shown when search bar is hidden on mobile) */}
+          {!isMobileSearchOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileSearchOpen(true);
+                setTimeout(() => mobileSearchInputRef.current?.focus(), 50);
+              }}
+              className="sm:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              aria-label="Open search"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+          )}
+
           {/* Actions & Profile */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {/* Articles Language Switcher */}
             <div
               className="flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200 shadow-2xs"
@@ -314,15 +364,23 @@ export function Navbar({
 
             {/* Auth status */}
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2">
 
                 <div className="relative">
                   <button
                     onClick={() => setShowDropdown(!showDropdown)}
                     className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-slate-300 text-xs text-slate-800 transition-colors shadow-xs"
                   >
-                    <div className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[10px]">
-                      {user.name ? user.name[0].toUpperCase() : 'U'}
+                    <div className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0">
+                      {user.profile?.avatarUrl ? (
+                        <img
+                          src={resolveMediaUrl(user.profile.avatarUrl)}
+                          alt={user.name || 'User'}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        user.name ? user.name[0].toUpperCase() : 'U'
+                      )}
                     </div>
                     <span className="font-semibold max-w-[120px] truncate">{user.name || user.email}</span>
                   </button>
@@ -425,7 +483,7 @@ export function Navbar({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/login"
                   className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900 font-semibold transition-colors"
@@ -440,9 +498,205 @@ export function Navbar({
                 </Link>
               </div>
             )}
+
+            {/* Mobile Hamburger Button */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="sm:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </div>
+
+      {/* ── Mobile Slide-out Drawer ── */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 sm:hidden">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+          {/* Drawer panel */}
+          <div className="fixed top-0 left-0 bottom-0 w-[84vw] max-w-xs bg-white shadow-2xl z-50 flex flex-col overflow-y-auto animate-in slide-in-from-left duration-200">
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center">
+                  <Radio className="w-4 h-4 text-white animate-pulse" />
+                </div>
+                <span className="font-extrabold text-sm text-slate-900">
+                  BANGLADESH <span className="text-emerald-700">RADAR</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                aria-label="Close menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Drawer body */}
+            <div className="flex-1 px-3 py-4 flex flex-col gap-5">
+              {/* Intelligence Feeds */}
+              <div className="flex flex-col gap-1">
+                <p className="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-2 mb-1">
+                  Intelligence Feeds
+                </p>
+                {[
+                  { slug: 'all', label: 'For you', Icon: Compass },
+                  { slug: 'sports', label: 'Sports & Athletics', Icon: Trophy },
+                  { slug: 'politics-governance', label: 'National & Politics', Icon: Zap },
+                  { slug: 'economy-inflation', label: 'Macro & Inflation', Icon: TrendingUp },
+                  { slug: 'banking-finance', label: 'Banking & Forex', Icon: Layers },
+                  { slug: 'software-engineering', label: 'Software & Web Dev', Icon: BrainCircuit },
+                  { slug: 'jobs-recruitment', label: 'Jobs & Opportunities', Icon: Briefcase },
+                ].map(({ slug, label, Icon }) => (
+                  <button
+                    key={slug}
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      router.push(slug === 'all' ? '/' : `/?topic=${slug}`);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left"
+                  >
+                    <Icon className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+                {/* Dynamic DB categories */}
+                {categories.slice(0, 6).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      router.push(`/?topic=${c.slug}`);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left"
+                  >
+                    <span className="text-base w-4 text-center">{c.icon || '📌'}</span>
+                    <span>{c.nameEn || c.nameBn}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Manage Interests */}
+              <div className="border-t border-slate-200 pt-4 flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    router.push(user?.role === 'ADMIN' ? '/admin/interests' : '/onboarding');
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors text-left"
+                >
+                  <Sliders className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Manage Interests</span>
+                </button>
+              </div>
+
+              {/* Saved Dossiers (logged-in users) */}
+              {user && (
+                <div className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      router.push('/saved');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-left"
+                  >
+                    <Bookmark className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Saved Dossiers</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Admin tools */}
+              {user?.role === 'ADMIN' && (
+                <div className="flex flex-col gap-1">
+                  <p className="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-2 mb-1">
+                    Admin
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMobileMenuOpen(false); router.push('/admin'); }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-left"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Admin Dashboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMobileMenuOpen(false); router.push('/admin/sources'); }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-left"
+                  >
+                    <Shield className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>News Sources</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Drawer footer — Auth */}
+            <div className="border-t border-slate-100 px-3 py-3 shrink-0">
+              {user ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2.5 px-2 py-1.5">
+                    <div className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[11px] shrink-0 overflow-hidden">
+                      {user.profile?.avatarUrl ? (
+                        <img
+                          src={resolveMediaUrl(user.profile.avatarUrl)}
+                          alt={user.name || 'User'}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        user.name ? user.name[0].toUpperCase() : 'U'
+                      )}
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-semibold text-slate-900 truncate">{user.name}</span>
+                      <span className="text-[10px] text-slate-500 truncate">{user.email}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => { logout(); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors text-left"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-full px-3 py-2.5 rounded-lg text-xs font-semibold text-center text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-full px-3 py-2.5 rounded-lg text-xs font-bold text-center bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-sm"
+                  >
+                    Get Intelligence
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
