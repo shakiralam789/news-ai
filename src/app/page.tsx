@@ -585,14 +585,17 @@ export default function Home() {
               {topWatchStories.length > 0 ? (
                 topWatchStories.map((story, idx) => {
                   const isDefaultBangla = (story.language === 'bn') || /[\u0980-\u09FF]/.test(story.title);
+                  const hasBengaliTitle = story.titleBn && /[\u0980-\u09FF]/.test(story.titleBn);
+                  const hasBengaliSummary = story.summaryBn && /[\u0980-\u09FF]/.test(story.summaryBn);
+
                   const rawTitle = isDefaultBangla
                     ? (lang === 'en' ? (story.titleEn || story.title) : story.title)
-                    : (lang === 'bn' ? (story.titleBn || story.title) : story.title);
+                    : (lang === 'bn' ? (hasBengaliTitle ? story.titleBn! : (story.titleBn || story.title)) : story.title);
                   const displayTitle = decodeHtmlEntities(rawTitle);
 
                   const rawSummary = isDefaultBangla
                     ? (lang === 'en' ? (story.summaryEn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary))
-                    : (lang === 'bn' ? (story.summaryBn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary));
+                    : (lang === 'bn' ? (hasBengaliSummary ? story.summaryBn! : (story.analysis?.whatHappensNext || story.summary)) : (story.analysis?.whatHappensNext || story.summary));
                   const displaySummary = decodeHtmlEntities(rawSummary);
 
                   return (

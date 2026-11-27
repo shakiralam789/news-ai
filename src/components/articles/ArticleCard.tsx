@@ -64,14 +64,17 @@ export function ArticleCard({
   const analysis = article.analysis;
 
   const isDefaultBangla = (article.language === 'bn') || /[\u0980-\u09FF]/.test(article.title);
+  const hasBengaliTitle = article.titleBn && /[\u0980-\u09FF]/.test(article.titleBn);
+  const hasBengaliSummary = article.summaryBn && /[\u0980-\u09FF]/.test(article.summaryBn);
+
   const rawTitle = isDefaultBangla
     ? (lang === 'en' ? (article.titleEn || article.title) : article.title)
-    : (lang === 'bn' ? (article.titleBn || article.title) : article.title);
+    : (lang === 'bn' ? (hasBengaliTitle ? article.titleBn! : (article.titleBn || article.title)) : article.title);
   const displayTitle = decodeHtmlEntities(rawTitle);
 
   const rawSummary = isDefaultBangla
     ? (lang === 'en' ? (article.summaryEn || article.summary) : article.summary)
-    : (lang === 'bn' ? (article.summaryBn || article.summary) : article.summary);
+    : (lang === 'bn' ? (hasBengaliSummary ? article.summaryBn! : (article.summaryBn || article.summary)) : article.summary);
   const displaySummary = decodeHtmlEntities(rawSummary);
 
   return (

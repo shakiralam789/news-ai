@@ -564,13 +564,17 @@ export function ArticleModal({
   // If default English:
   // - in 'en' mode: keep original English without translation
   // - in 'bn' mode: use Bangla translation if available, fallback to original
+  const hasBengaliTitle = Boolean(article?.titleBn && /[\u0980-\u09FF]/.test(article.titleBn));
+  const hasBengaliSummary = Boolean(article?.summaryBn && /[\u0980-\u09FF]/.test(article.summaryBn));
+  const hasBengaliContent = Boolean(article?.contentBn && /[\u0980-\u09FF]/.test(article.contentBn));
+
   const rawTitle: string = (
     isDefaultBangla
       ? (articleLang === 'en'
           ? (translatedEn?.title || article?.titleEn || article?.title)
           : article?.title)
       : (articleLang === 'bn'
-          ? (translatedBn?.title || article?.titleBn || article?.title)
+          ? (translatedBn?.title || (hasBengaliTitle ? article?.titleBn : '') || article?.titleBn || article?.title)
           : article?.title)
   ) || '';
   const displayTitle = decodeHtmlEntities(rawTitle);
@@ -581,7 +585,7 @@ export function ArticleModal({
           ? (translatedEn?.summary || article?.summaryEn || article?.summary)
           : article?.summary)
       : (articleLang === 'bn'
-          ? (translatedBn?.summary || article?.summaryBn || article?.summary)
+          ? (translatedBn?.summary || (hasBengaliSummary ? article?.summaryBn : '') || article?.summaryBn || article?.summary)
           : article?.summary)
   ) || '';
   const displaySummary = decodeHtmlEntities(rawSummary);
@@ -592,7 +596,7 @@ export function ArticleModal({
           ? (translatedEn?.content || article?.contentEn || (isTranslating ? 'Radar AI is translating dispatch to English...' : (article?.content || article?.summary)))
           : (article?.content || article?.summary))
       : (articleLang === 'bn'
-          ? (translatedBn?.content || article?.contentBn || (isTranslating ? 'রাডার এআই প্রতিবেদনটি বাংলায় অনুবাদ করছে...' : (article?.content || article?.summary)))
+          ? (translatedBn?.content || (hasBengaliContent ? article?.contentBn : '') || (isTranslating ? 'রাডার এআই প্রতিবেদনটি বাংলায় অনুবাদ করছে...' : (article?.content || article?.summary)))
           : (article?.content || article?.summary))
   ) || '';
   const displayContent = decodeHtmlEntities(rawContent);
