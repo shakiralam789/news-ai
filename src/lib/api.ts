@@ -21,11 +21,21 @@ export interface UserProfile {
   coverUrl?: string | null;
 }
 
+export interface CustomRole {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  permissions: string[];
+}
+
 export interface User {
   id: string;
   email: string;
   name: string;
-  role: 'USER' | 'EDITOR' | 'ADMIN';
+  role: 'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN';
+  customRoleId?: string | null;
+  customRole?: CustomRole | null;
   isActive?: boolean;
   onboardingDone: boolean;
   createdAt?: string;

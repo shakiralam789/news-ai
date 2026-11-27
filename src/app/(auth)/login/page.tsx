@@ -25,7 +25,7 @@ function LoginForm() {
       const loggedInUser = await login(email, password);
       if (redirectUrl && redirectUrl.startsWith('/')) {
         router.push(redirectUrl);
-      } else if (loggedInUser.role === 'ADMIN') {
+      } else if (loggedInUser.role === 'ADMIN' || loggedInUser.role === 'SUPER_ADMIN') {
         router.push('/admin');
       } else {
         router.push('/');
@@ -39,7 +39,7 @@ function LoginForm() {
 
   const handleAdminQuickFill = () => {
     setEmail('admin@bir.local');
-    setPassword('AdminPassword123!');
+    setPassword('admin123456');
   };
 
   return (
@@ -89,9 +89,17 @@ function LoginForm() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-1.5">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold transition-colors"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input

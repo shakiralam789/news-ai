@@ -58,11 +58,13 @@ export default function AdminSourcesClient() {
     }
   };
 
+  const isAdminOrSuper = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+
   useEffect(() => {
-    if (!isAuthLoading && user?.role === 'ADMIN') {
+    if (!isAuthLoading && isAdminOrSuper) {
       loadSources();
     }
-  }, [user, isAuthLoading]);
+  }, [user, isAuthLoading, isAdminOrSuper]);
 
   // Handle Dynamic Live Ingestion
   const handleTriggerIngestion = async () => {
@@ -178,7 +180,7 @@ export default function AdminSourcesClient() {
   };
 
   // Auth Guard: Not Logged In or Not Admin
-  if (!isAuthLoading && (!user || user.role !== 'ADMIN')) {
+  if (!isAuthLoading && (!user || !isAdminOrSuper)) {
     return (
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-center items-center px-4 py-12">
         <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">

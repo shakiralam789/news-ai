@@ -429,7 +429,7 @@ export function Navbar({
                         <span>{t('calibrateInterest')}</span>
                       </Link>
 
-                      {user.role === 'ADMIN' && (
+                      {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'EDITOR') && (
                         <>
                           <div className="px-3.5 py-1 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider border-t border-slate-100 mt-1">
                             {t('adminManagement')}
@@ -442,14 +442,26 @@ export function Navbar({
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                             <span>{t('adminDashboard')}</span>
                           </Link>
-                          <Link
-                            href="/admin/users"
-                            onClick={() => setShowDropdown(false)}
-                            className="flex items-center gap-2 px-3.5 py-1.5 text-purple-800 hover:bg-purple-50 transition-colors font-medium text-xs"
-                          >
-                            <span className="text-xs">👥</span>
-                            <span>{t('usersDirectory')}</span>
-                          </Link>
+                          {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+                            <Link
+                              href="/admin/users"
+                              onClick={() => setShowDropdown(false)}
+                              className="flex items-center gap-2 px-3.5 py-1.5 text-purple-800 hover:bg-purple-50 transition-colors font-medium text-xs"
+                            >
+                              <span className="text-xs">👥</span>
+                              <span>{t('usersDirectory')}</span>
+                            </Link>
+                          )}
+                          {user.role === 'SUPER_ADMIN' && (
+                            <Link
+                              href="/admin/team"
+                              onClick={() => setShowDropdown(false)}
+                              className="flex items-center gap-2 px-3.5 py-1.5 text-purple-800 hover:bg-purple-50 transition-colors font-medium text-xs"
+                            >
+                              <Shield className="w-3.5 h-3.5 text-purple-600" />
+                              <span>Team & Permissions</span>
+                            </Link>
+                          )}
                           <Link
                             href="/admin/interests"
                             onClick={() => setShowDropdown(false)}
@@ -594,7 +606,8 @@ export function Navbar({
                   type="button"
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    router.push(user?.role === 'ADMIN' ? '/admin/interests' : '/onboarding');
+                    const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+                    router.push(isAdmin ? '/admin/interests' : '/onboarding');
                   }}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors text-left"
                 >
@@ -621,7 +634,7 @@ export function Navbar({
               )}
 
               {/* Admin tools */}
-              {user?.role === 'ADMIN' && (
+              {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'EDITOR') && (
                 <div className="flex flex-col gap-1">
                   <p className="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-2 mb-1">
                     Admin

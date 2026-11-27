@@ -70,8 +70,9 @@ export default function AdminLayout({
     );
   }
 
-  // Auth Guard: Not Logged In or Not Admin
-  if (!isAuthLoading && (!user || user.role !== 'ADMIN')) {
+  // Auth Guard: Not Logged In or Not Admin/SuperAdmin
+  const isAdminOrSuper = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  if (!isAuthLoading && (!user || !isAdminOrSuper)) {
     return (
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-center items-center px-4 py-12">
         <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
@@ -102,11 +103,16 @@ export default function AdminLayout({
     );
   }
 
+  const isSuper = user?.role === 'SUPER_ADMIN';
+  const userPerms = user?.customRole?.permissions || [];
+  const hasPerm = (perm: string) => isSuper || userPerms.includes(perm);
+
   const navLinks = [
     {
       name: 'Overview Dashboard',
       href: '/admin',
       icon: LayoutDashboard,
+      visible: true,
     },
     {
       name: 'AI & Cost Analytics',
@@ -114,26 +120,39 @@ export default function AdminLayout({
       icon: Cpu,
       badge: 'New',
       badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+      visible: hasPerm('manage_ai'),
     },
     {
       name: 'Interest Sectors',
       href: '/admin/interests',
       icon: Sliders,
+      visible: hasPerm('manage_interests'),
     },
     {
       name: 'Roles & Professions',
       href: '/admin/professions',
       icon: Briefcase,
+      visible: hasPerm('manage_professions'),
     },
     {
       name: 'Economic Indicators',
       href: '/admin/indicators',
       icon: TrendingUp,
+      visible: hasPerm('manage_indicators'),
     },
     {
       name: 'Users & Members',
       href: '/admin/users',
       icon: Users,
+      visible: hasPerm('manage_users'),
+    },
+    {
+      name: 'Team & Permissions',
+      href: '/admin/team',
+      icon: Shield,
+      badge: 'Superadmin',
+      badgeColor: 'bg-purple-50 text-purple-700 border-purple-200/80',
+      visible: isSuper,
     },
     {
       name: 'News Sources',
@@ -141,8 +160,9 @@ export default function AdminLayout({
       icon: Radio,
       badge: '12',
       badgeColor: 'bg-slate-100 text-slate-500 border-slate-200/60 font-mono',
+      visible: hasPerm('manage_sources'),
     },
-  ];
+  ].filter((item) => item.visible);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex">

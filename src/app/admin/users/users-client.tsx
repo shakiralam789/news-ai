@@ -35,12 +35,12 @@ export default function AdminUsersClient() {
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'ALL' | 'ADMIN' | 'EDITOR' | 'USER'>('ALL');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'USER'>('ALL');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Role edit modal
   const [roleModalUser, setRoleModalUser] = useState<FullUser | null>(null);
-  const [selectedRole, setSelectedRole] = useState<'USER' | 'EDITOR' | 'ADMIN'>('USER');
+  const [selectedRole, setSelectedRole] = useState<'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN'>('USER');
   const [isUpdating, setIsUpdating] = useState(false);
 
   const fetchUsers = async () => {
@@ -61,17 +61,19 @@ export default function AdminUsersClient() {
     }
   };
 
+  const isAdminOrSuper = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+
   useEffect(() => {
-    if (!isAuthLoading && currentUser?.role === 'ADMIN') {
+    if (!isAuthLoading && isAdminOrSuper) {
       const timer = setTimeout(() => {
         fetchUsers();
       }, 250);
       return () => clearTimeout(timer);
     }
-  }, [searchQuery, roleFilter, currentUser, isAuthLoading]);
+  }, [searchQuery, roleFilter, currentUser, isAuthLoading, isAdminOrSuper]);
 
   // Auth Guard: Not Logged In or Not Admin
-  if (!isAuthLoading && (!currentUser || currentUser.role !== 'ADMIN')) {
+  if (!isAuthLoading && (!currentUser || !isAdminOrSuper)) {
     return (
       <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-center items-center px-4 py-12">
         <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center">
@@ -459,7 +461,7 @@ export default function AdminUsersClient() {
             </div>
 
             <div className="flex flex-col gap-2.5 my-4">
-              {(['USER', 'EDITOR', 'ADMIN'] as const).map((r) => (
+              {(['USER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN'] as const).map((r) => (
                 <label
                   key={r}
                   onClick={() => setSelectedRole(r)}
@@ -471,7 +473,13 @@ export default function AdminUsersClient() {
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="font-bold text-xs text-slate-900">
-                      {r === 'ADMIN' ? '⚡ Super Admin' : r === 'EDITOR' ? '📝 Content Analyst / Editor' : '👤 Intelligence Reader (Standard User)'}
+                      {r === 'SUPER_ADMIN'
+                        ? '👑 Super Admin (Full Governance)'
+                        : r === 'ADMIN'
+                        ? '⚡ Administrator (Operations)'
+                        : r === 'EDITOR'
+                        ? '📝 Content Analyst / Editor'
+                        : '👤 Intelligence Reader (Standard User)'}
                     </span>
                   </div>
                   <input

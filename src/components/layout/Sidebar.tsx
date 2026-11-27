@@ -20,6 +20,7 @@ import {
   ChevronUp,
   Dot,
   Ellipsis,
+  ShieldCheck,
 } from 'lucide-react';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
@@ -231,7 +232,7 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
       {/* Manage Interests with Border Top */}
       <div className="pt-3 border-t border-slate-200 flex flex-col gap-1.5">
         <Link
-          href={user?.role === 'ADMIN' ? '/admin/interests' : '/onboarding'}
+          href={(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') ? '/admin/interests' : '/onboarding'}
           className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all group shadow-2xs ${
             pathname === '/onboarding' || pathname === '/admin/interests'
               ? 'bg-emerald-100 text-emerald-950 border border-emerald-400 font-bold'
@@ -243,11 +244,11 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
             <span className="truncate">{t('manageInterests')}</span>
           </div>
           <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-200/70 px-1.5 py-0.5 rounded shrink-0">
-            {user?.role === 'ADMIN' ? 'ADMIN' : (categories.length || 23)}
+            {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') ? 'ADMIN' : (categories.length || 23)}
           </span>
         </Link>
 
-        {user?.role === 'ADMIN' && (
+        {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
           <Link
             href="/onboarding"
             className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all group ${
@@ -265,8 +266,8 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
         )}
       </div>
 
-      {/* 2. Verification & Governance (Admin Only) */}
-      {user?.role === 'ADMIN' && (
+      {/* 2. Verification & Governance (Admin / Super Admin Only) */}
+      {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
         <div className="flex flex-col gap-1.5">
           <h3 className="text-[11px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3">
             {t('verificationSources')}
@@ -283,18 +284,6 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
             </Link>
 
             <Link
-              href="/onboarding"
-              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Sliders className="w-4 h-4 text-slate-500 group-hover:text-emerald-700 transition-colors" />
-                <span>
-                  {categories.length || 23} Interest Sectors
-                </span>
-              </div>
-            </Link>
-
-            <Link
               href="/admin/interests"
               className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-emerald-800 bg-emerald-50/60 hover:bg-emerald-100/80 transition-all border border-emerald-200/60"
             >
@@ -303,6 +292,19 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
                 <span>Manage Interests</span>
               </div>
               <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-200 text-emerald-900">
+                PRO
+              </span>
+            </Link>
+
+            <Link
+              href="/admin"
+              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all"
+            >
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Control Console</span>
+              </div>
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-900 text-white">
                 ADMIN
               </span>
             </Link>

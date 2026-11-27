@@ -9,6 +9,11 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name?: string) => Promise<void>;
+  requestSignupOtp: (email: string, password: string, name: string) => Promise<{ message: string; email: string }>;
+  verifySignupOtp: (email: string, otp: string) => Promise<User>;
+  requestForgotPasswordOtp: (email: string) => Promise<{ message: string; email: string }>;
+  resetPasswordWithOtp: (email: string, otp: string, newPassword: string) => Promise<{ message: string }>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<{ message: string }>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -101,6 +106,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user);
   };
 
+  const requestSignupOtp = async (email: string, password: string, name: string) => {
+    return api.post<{ message: string; email: string }>('/auth/signup/request-otp', {
+      email,
+      password,
+      name,
+    });
+  };
+
+  const verifySignupOtp = async (email: string, otp: string): Promise<User> => {
+    const res = await api.post<{ token: string; user: User; message: string }>('/auth/signup/verify-otp', {
+      email,
+      otp,
+    });
+    localStorage.setItem('bir_token', res.token);
+    localStorage.setItem('bir_user', JSON.stringify(res.user));
+    setToken(res.token);
+    setUser(res.user);
+    return res.user;
+  };
+
+  const requestForgotPasswordOtp = async (email: string) => {
+    return api.post<{ message: string; email: string }>('/auth/forgot-password/request-otp', {
+      email,
+    });
+  };
+
+  const resetPasswordWithOtp = async (email: string, otp: string, newPassword: string) => {
+    return api.post<{ message: string }>('/auth/forgot-password/reset', {
+      email,
+      otp,
+      newPassword,
+    });
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    return api.post<{ message: string }>('/users/me/change-password', {
+      currentPassword,
+      newPassword,
+    });
+  };
+
   const logout = () => {
     localStorage.removeItem('bir_token');
     localStorage.removeItem('bir_user');
@@ -116,6 +162,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         login,
         register,
+        requestSignupOtp,
+        verifySignupOtp,
+        requestForgotPasswordOtp,
+        resetPasswordWithOtp,
+        changePassword,
         logout,
         refreshUser,
       }}
