@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, FullUser, resolveMediaUrl } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
 import { Navbar } from '../../components/layout/Navbar';
+import { RoleSelector } from '../../components/profile/RoleSelector';
 import {
   User,
   Mail,
@@ -641,13 +642,11 @@ export default function MyProfilePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Profession / Job Title</label>
-                  <input
-                    type="text"
+                  <RoleSelector
+                    label="Profession / Job Title"
+                    description="AI tailors dossier impacts to this role:"
                     value={profession}
-                    onChange={(e) => setProfession(e.target.value)}
-                    placeholder="e.g. Software Engineer / Financial Analyst"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 focus:outline-none transition-all font-medium"
+                    onChange={(val) => setProfession(val)}
                   />
                 </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { RoleSelector } from '@/components/profile/RoleSelector';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
@@ -377,27 +378,10 @@ function OnboardingContent() {
 
         {/* User Role & Depth Customization */}
         <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs mb-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">
-              Your Professional Role
-            </label>
-            <p className="text-xs text-slate-500 mb-2">
-              Personalizes the &quot;How it affects me&quot; section of each intelligence dossier:
-            </p>
-            <select
-              value={profession}
-              onChange={(e) => setProfession(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600"
-            >
-              <option value="Software Engineer">Software Engineer / Tech Lead</option>
-              <option value="Startup Founder">Startup Founder / Entrepreneur</option>
-              <option value="Business Owner / Exporter">Business Owner / Exporter</option>
-              <option value="Financial & Investment Analyst">Financial & Investment Analyst</option>
-              <option value="Policy & Government Researcher">Policy & Government Researcher</option>
-              <option value="Sports Journalist / Analyst">Sports Journalist / Analyst</option>
-              <option value="University Student">University Student / Job Seeker</option>
-            </select>
-          </div>
+          <RoleSelector
+            value={profession}
+            onChange={(val) => setProfession(val)}
+          />
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 font-mono mb-2">

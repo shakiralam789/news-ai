@@ -22,6 +22,7 @@ import {
   Users,
   TrendingUp,
   Cpu,
+  Briefcase,
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -118,6 +119,11 @@ export default function AdminLayout({
       name: 'Interest Sectors',
       href: '/admin/interests',
       icon: Sliders,
+    },
+    {
+      name: 'Roles & Professions',
+      href: '/admin/professions',
+      icon: Briefcase,
     },
     {
       name: 'Economic Indicators',

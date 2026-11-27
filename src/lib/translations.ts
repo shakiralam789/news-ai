@@ -44,7 +44,7 @@ export const TRANSLATIONS = {
     pressEnterToView: 'Press Enter to view all results for',
     superAdmin: 'Super Admin',
     verifiedMember: 'Verified Member',
-    myProfileDossier: 'My Profile Dossier',
+    myProfileDossier: 'My Profile',
     calibrateInterest: 'Calibrate Interest Radar',
     adminManagement: 'Admin Management',
     adminDashboard: 'Admin Dashboard',
