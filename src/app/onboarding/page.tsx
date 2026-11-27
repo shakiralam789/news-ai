@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
-import { Compass, Check, ArrowRight, ArrowLeft, Sparkles, Sliders, CheckCircle2, Trophy, Laptop, TrendingUp } from 'lucide-react';
+import { Compass, Check, ArrowRight, ArrowLeft, Sparkles, Sliders, CheckCircle2, Trophy, Laptop, TrendingUp, X } from 'lucide-react';
 
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get('redirect');
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [categories, setCategories] = useState<InterestCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profession, setProfession] = useState('Software Engineer');
@@ -20,8 +20,19 @@ function OnboardingContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
+  // Auth Guard: Redirect unauthenticated users immediately to sign in
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      const returnTarget = redirectUrl
+        ? `/onboarding?redirect=${encodeURIComponent(redirectUrl)}`
+        : '/onboarding';
+      router.replace(`/login?redirect=${encodeURIComponent(returnTarget)}`);
+    }
+  }, [user, isAuthLoading, redirectUrl, router]);
+
   useEffect(() => {
     async function loadData() {
+      if (!user) return;
       setIsLoading(true);
       try {
         const [categoriesData, myInterests, myProfile, myPrefs] = await Promise.all([
@@ -100,9 +111,24 @@ function OnboardingContent() {
     }
   };
 
+  const isPresetActive = (preset: 'sports' | 'tech' | 'macro' | 'all') => {
+    if (categories.length === 0 || selectedIds.length === 0) return false;
+    let targetSlugs: string[] = [];
+    if (preset === 'sports') targetSlugs = ['sports'];
+    else if (preset === 'tech') targetSlugs = ['software-engineering', 'ai-automation', 'tech-startups', 'jobs-recruitment'];
+    else if (preset === 'macro') targetSlugs = ['economy-inflation', 'banking-finance', 'forex-remittance', 'energy-fuel', 'imports-exports'];
+    else if (preset === 'all') return selectedIds.length === categories.length && categories.length > 0;
+
+    const targetIds = categories.filter((c) => targetSlugs.includes(c.slug)).map((c) => c.id);
+    if (targetIds.length === 0 || selectedIds.length !== targetIds.length) return false;
+    return targetIds.every((id) => selectedIds.includes(id));
+  };
+
   const handleSelectPreset = (preset: string) => {
     let ids: string[] = [];
-    if (preset === 'tech') {
+    if (preset === 'clear') {
+      ids = [];
+    } else if (preset === 'tech') {
       ids = categories
         .filter((c) =>
           ['software-engineering', 'ai-automation', 'tech-startups', 'jobs-recruitment'].includes(
@@ -133,6 +159,9 @@ function OnboardingContent() {
     setSelectedIds(ids);
     if (typeof window !== 'undefined') {
       localStorage.setItem('bir_selected_interests', JSON.stringify(ids));
+      const selectedCats = categories.filter((c) => ids.includes(c.id));
+      const slugs = selectedCats.map((c) => c.slug);
+      localStorage.setItem('bir_selected_slugs', JSON.stringify(slugs));
     }
   };
 
@@ -173,6 +202,17 @@ function OnboardingContent() {
       setIsSaving(false);
     }
   };
+
+  if (isAuthLoading || !user) {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center animate-pulse">
+          <Compass className="w-5 h-5 text-emerald-600 animate-spin" />
+        </div>
+        <p className="text-xs font-mono text-slate-500">Authenticating Radar access...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
@@ -221,31 +261,65 @@ function OnboardingContent() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => handleSelectPreset('sports')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-900 border border-emerald-300 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                isPresetActive('sports')
+                  ? 'bg-emerald-600 text-white font-bold shadow-2xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200'
+              }`}
             >
-              <Trophy className="w-3.5 h-3.5 text-emerald-700" />
+              <Trophy className={`w-3.5 h-3.5 ${isPresetActive('sports') ? 'text-white' : 'text-amber-500'}`} />
               <span>Sports & Athletics</span>
             </button>
             <button
+              type="button"
               onClick={() => handleSelectPreset('tech')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                isPresetActive('tech')
+                  ? 'bg-emerald-600 text-white font-bold shadow-2xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200'
+              }`}
             >
-              <Laptop className="w-3.5 h-3.5 text-slate-600" />
+              <Laptop className={`w-3.5 h-3.5 ${isPresetActive('tech') ? 'text-white' : 'text-slate-500'}`} />
               <span>Tech & AI Engineering</span>
             </button>
             <button
+              type="button"
               onClick={() => handleSelectPreset('macro')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                isPresetActive('macro')
+                  ? 'bg-emerald-600 text-white font-bold shadow-2xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200'
+              }`}
             >
-              <TrendingUp className="w-3.5 h-3.5 text-slate-600" />
+              <TrendingUp className={`w-3.5 h-3.5 ${isPresetActive('macro') ? 'text-white' : 'text-slate-500'}`} />
               <span>Macro Economy & Forex</span>
             </button>
             <button
+              type="button"
               onClick={() => handleSelectPreset('all')}
-              className="px-3.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 border border-slate-200 transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                isPresetActive('all')
+                  ? 'bg-emerald-600 text-white font-bold shadow-2xs'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200'
+              }`}
             >
-              🌐 Comprehensive (All {categories.length || 23})
+              <span>🌐 All ({categories.length || 0})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectPreset('clear')}
+              disabled={selectedIds.length === 0}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                selectedIds.length === 0
+                  ? 'bg-slate-100 text-slate-400 border border-slate-200/80 cursor-not-allowed opacity-60'
+                  : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs'
+              }`}
+              title="Clear all selected sectors"
+            >
+              <X className="w-3.5 h-3.5 text-rose-600" />
+              <span>Clear</span>
             </button>
           </div>
         </div>
