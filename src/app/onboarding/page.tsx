@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api, InterestCategory } from '../../lib/api';
 import { useAuth } from '../../providers/auth-context';
 import { Compass, Check, ArrowRight, ArrowLeft, Sparkles, Sliders, CheckCircle2, Trophy, Laptop, TrendingUp } from 'lucide-react';
 
-export default function OnboardingPage() {
+function OnboardingContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect');
   const { user } = useAuth();
   const [categories, setCategories] = useState<InterestCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -154,11 +156,19 @@ export default function OnboardingPage() {
       }
       setSavedNotice('Calibration saved! Launching Radar...');
       setTimeout(() => {
-        router.push('/');
+        if (redirectUrl && redirectUrl.startsWith('/')) {
+          router.push(redirectUrl);
+        } else {
+          router.push('/');
+        }
       }, 500);
     } catch (err) {
       console.error('Failed to save preferences to server', err);
-      router.push('/');
+      if (redirectUrl && redirectUrl.startsWith('/')) {
+        router.push(redirectUrl);
+      } else {
+        router.push('/');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -366,5 +376,13 @@ export default function OnboardingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-xs font-mono text-slate-400">Loading Calibration...</div>}>
+      <OnboardingContent />
+    </Suspense>
   );
 }

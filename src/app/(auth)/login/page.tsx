@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../providers/auth-context';
 import { Radio, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect');
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +23,9 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       const loggedInUser = await login(email, password);
-      if (loggedInUser.role === 'ADMIN') {
+      if (redirectUrl && redirectUrl.startsWith('/')) {
+        router.push(redirectUrl);
+      } else if (loggedInUser.role === 'ADMIN') {
         router.push('/admin');
       } else {
         router.push('/');
@@ -35,7 +39,7 @@ export default function LoginPage() {
 
   const handleAdminQuickFill = () => {
     setEmail('admin@bir.local');
-    setPassword('admin123456');
+    setPassword('AdminPassword123!');
   };
 
   return (
@@ -117,9 +121,9 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full mt-2 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{isLoading ? 'Verifying with Backend...' : 'Sign In'}</span>
+              <span>{isLoading ? 'Verifying Credentials...' : 'Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -129,7 +133,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={handleAdminQuickFill}
-              className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto font-mono"
+              className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto font-mono cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Fill Seeded Admin Demo Credentials</span>
@@ -139,11 +143,22 @@ export default function LoginPage() {
 
         <p className="mt-6 text-center text-xs text-slate-500 font-medium">
           Don&apos;t have an account?{' '}
-          <Link href="/register" className="text-emerald-700 font-bold hover:underline">
+          <Link
+            href={redirectUrl ? `/register?redirect=${encodeURIComponent(redirectUrl)}` : '/register'}
+            className="text-emerald-700 font-bold hover:underline"
+          >
             Register now
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-xs font-mono text-slate-400">Loading...</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

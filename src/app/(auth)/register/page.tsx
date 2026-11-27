@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../providers/auth-context';
 import { Radio, Lock, Mail, User, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect');
   const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -22,7 +24,11 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await register(email, password, name);
-      router.push('/onboarding');
+      if (redirectUrl && redirectUrl.startsWith('/')) {
+        router.push(`/onboarding?redirect=${encodeURIComponent(redirectUrl)}`);
+      } else {
+        router.push('/onboarding');
+      }
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -127,7 +133,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-2 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full mt-2 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{isLoading ? 'Creating Account...' : 'Continue to Onboarding'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -137,11 +143,22 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-xs text-slate-500 font-medium">
           Already have an account?{' '}
-          <Link href="/login" className="text-emerald-700 font-bold hover:underline">
+          <Link
+            href={redirectUrl ? `/login?redirect=${encodeURIComponent(redirectUrl)}` : '/login'}
+            className="text-emerald-700 font-bold hover:underline"
+          >
             Sign in
           </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-xs font-mono text-slate-400">Loading...</div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }

@@ -215,9 +215,6 @@ export default function Home() {
     queryParams.set('limit', String(PAGE_SIZE));
     queryParams.set('lang', currentLang);
 
-    // Strictly fetch only today's news in feed
-    queryParams.set('date', 'today');
-
     if (searchQuery.trim()) {
       queryParams.set('search', searchQuery.trim());
       if (activeFilter !== 'all' && activeFilter !== 'saved') {
@@ -363,24 +360,23 @@ export default function Home() {
     }
   };
 
-  // IntersectionObserver for infinite scrolling sentinel
+  // IntersectionObserver for continuous infinite scrolling
   useEffect(() => {
     const target = observerTarget.current;
     if (!target) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        // Auto-load up to 36 articles (3 pages), then require manual user click to avoid DOM overload
-        if (entries[0].isIntersecting && hasMore && !isLoading && !isLoadingMore && articles.length < 36) {
+        if (entries[0].isIntersecting && hasMore && !isLoading && !isLoadingMore) {
           loadMoreArticles();
         }
       },
-      { threshold: 0.1, rootMargin: '120px' },
+      { threshold: 0.1, rootMargin: '350px' },
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, isLoadingMore, page, activeFilter, searchQuery, lang, user, articles.length]);
+  }, [hasMore, isLoading, isLoadingMore, page, activeFilter, searchQuery, lang, user]);
 
   // Load dynamic monitored sources
   useEffect(() => {
@@ -437,7 +433,7 @@ export default function Home() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
               </span>
-              <span className="font-bold text-slate-900">Today&rsquo;s News</span>
+              <span className="font-bold text-slate-900">Live Intelligence Feed</span>
               <span className="text-slate-300">•</span>
               <span className="font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/70">
                 {formattedToday}
@@ -446,7 +442,7 @@ export default function Home() {
 
             <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
               <Clock className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="hidden sm:inline">Live Dispatches</span>
+              <span className="hidden sm:inline">Dispatches</span>
               {!isLoading && (
                 <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
                   {articles.length} {articles.length === 1 ? 'dispatch' : 'dispatches'}
@@ -526,10 +522,10 @@ export default function Home() {
                 <>
                   <Calendar className="w-8 h-8 text-slate-400 mx-auto mb-3" />
                   <h3 className="font-bold text-slate-800 text-sm">
-                    No intelligence reports published for today yet
+                    No intelligence reports available at this moment
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    New dispatches will appear here automatically as they are verified and published throughout the day.
+                    Dispatches will appear here automatically as they are verified and published throughout the day.
                   </p>
                 </>
               )}

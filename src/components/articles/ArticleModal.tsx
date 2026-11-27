@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '../../providers/auth-context';
 import {
   X,
   ShieldCheck,
@@ -30,6 +32,7 @@ import {
   Globe,
   Tag,
   Trophy,
+  Lock,
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
@@ -54,6 +57,8 @@ export function ArticleModal({
   isSaved = false,
   onToggleSave,
 }: ArticleModalProps) {
+  const router = useRouter();
+  const { user } = useAuth();
   const { lang: globalLang, t } = useLanguage();
   const [articleLang, setArticleLang] = useState<'bn' | 'en'>(globalLang);
 
@@ -844,7 +849,13 @@ export function ArticleModal({
               <span>Full Story</span>
             </button>
             <button
-              onClick={() => scrollToSection('section-chat', 'chat')}
+              onClick={() => {
+                if (!user && article) {
+                  router.push(`/login?redirect=${encodeURIComponent(`/?article=${article.id}`)}`);
+                } else {
+                  scrollToSection('section-chat', 'chat');
+                }
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                 activeSection === 'chat'
                   ? 'bg-emerald-600 text-white shadow-2xs'
@@ -853,7 +864,13 @@ export function ArticleModal({
             >
               <span>💬</span>
               <span>Chat with Radar AI</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              {!user ? (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-100 border border-slate-200">
+                  Sign in
+                </span>
+              ) : (
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              )}
             </button>
             {article.entities && article.entities.length > 0 && (
               <button
@@ -985,8 +1002,60 @@ export function ArticleModal({
 
             {/* ─── Grounded Conversational AI Chat Box ─────────────────────── */}
             <section id="section-chat" className="mb-10 pt-2 scroll-mt-6">
-              <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-                {/* Chat Header */}
+              {!user ? (
+                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                  <div className="px-5 py-4 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs shrink-0">
+                        <Bot className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-bold text-sm sm:text-base text-slate-900">
+                            Chat with Radar AI
+                          </h4>
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 font-mono text-[10px]">
+                            <Lock className="w-3 h-3 text-slate-400" />
+                            <span>Sign In Required</span>
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-normal">
+                          Grounded conversational intelligence for this news report
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center bg-slate-50/40">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-4 shadow-sm">
+                      <Bot className="w-7 h-7" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-1.5">
+                      Sign In to Chat with Radar AI
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-6 leading-relaxed">
+                      Ask questions about this dispatch, analyze macroeconomic implications, and explore career and market scenarios.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-center gap-3 w-full max-w-xs">
+                      <Link
+                        href={`/login?redirect=${encodeURIComponent(`/?article=${article.id}`)}`}
+                        className="w-full py-2.5 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Sign In to Chat</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                      <Link
+                        href={`/register?redirect=${encodeURIComponent(`/?article=${article.id}`)}`}
+                        className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition-colors flex items-center justify-center cursor-pointer"
+                      >
+                        Create Account
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                  {/* Chat Header */}
                 <div className="px-5 py-4 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs shrink-0">
@@ -1174,7 +1243,8 @@ export function ArticleModal({
                   </div>
                 </form>
               </div>
-            </section>
+            )}
+          </section>
 
               {/* ─── Extracted Entities & Keywords ─────────────────────────────── */}
               {article.entities && article.entities.length > 0 && (

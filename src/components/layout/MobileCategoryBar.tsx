@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Compass,
   Trophy,
@@ -27,10 +28,19 @@ export function MobileCategoryBar({
   onSelectFilter,
   lang: propLang,
 }: MobileCategoryBarProps) {
+  const router = useRouter();
   const { user } = useAuth();
   const { lang: globalLang, t } = useLanguage();
   const lang = propLang || globalLang;
   const [categories, setCategories] = useState<InterestCategory[]>([]);
+
+  const handleSelect = (slug: string) => {
+    if (slug === 'all' && !user) {
+      router.push(`/login?redirect=${encodeURIComponent('/?filter=for-you')}`);
+      return;
+    }
+    onSelectFilter?.(slug);
+  };
 
   useEffect(() => {
     async function loadCategories() {
@@ -64,7 +74,7 @@ export function MobileCategoryBar({
             <button
               key={item.slug}
               type="button"
-              onClick={() => onSelectFilter?.(item.slug)}
+              onClick={() => handleSelect(item.slug)}
               className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold transition-all cursor-pointer text-xs ${
                 isActive
                   ? 'bg-emerald-700 text-white shadow-2xs border border-emerald-700'

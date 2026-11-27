@@ -41,6 +41,10 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
   const [isExpanded, setIsExpanded] = useState(false);
 
   const handleSelect = (slug: string) => {
+    if (slug === 'all' && !user) {
+      router.push(`/login?redirect=${encodeURIComponent('/?filter=for-you')}`);
+      return;
+    }
     if (onSelectFilter) {
       onSelectFilter(slug);
     } else {
@@ -95,6 +99,11 @@ export function Sidebar({ lang: propLang, activeFilter = 'all', onSelectFilter }
               <Compass className={`w-4 h-4 shrink-0 ${activeFilter === 'all' ? 'text-emerald-700' : 'text-slate-500'}`} />
               <span className="truncate">For you</span>
             </div>
+            {!user && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-normal text-slate-400 bg-slate-100 border border-slate-200">
+                Sign In
+              </span>
+            )}
           </button>
 
           {/* Sports & Athletics */}
