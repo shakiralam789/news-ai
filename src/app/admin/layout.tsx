@@ -150,7 +150,6 @@ export default function AdminLayout({
       name: 'Team & Permissions',
       href: '/admin/team',
       icon: Shield,
-      badge: 'Superadmin',
       badgeColor: 'bg-purple-50 text-purple-700 border-purple-200/80',
       visible: isSuper,
     },

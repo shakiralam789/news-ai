@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { api, FullUser } from '../../../lib/api';
+import { api, FullUser, resolveMediaUrl } from '../../../lib/api';
 import { useAuth } from '../../../providers/auth-context';
 import {
   Users,
@@ -27,21 +27,64 @@ import {
   User as UserIcon,
   Lock,
   X,
+  UserPlus,
+  Crown,
+  Clock,
 } from 'lucide-react';
+
+interface DirectoryStats {
+  total: number;
+  superAdminCount: number;
+  adminTeamCount: number;
+  readerCount: number;
+  editorCount: number;
+}
+
+function UserAvatar({
+  avatarUrl,
+  name,
+  email,
+  badgeBorderClass,
+  fallbackBgClass,
+}: {
+  avatarUrl?: string | null;
+  name?: string | null;
+  email: string;
+  badgeBorderClass: string;
+  fallbackBgClass: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initial = (name?.trim() ? name.trim()[0] : email[0]).toUpperCase();
+
+  return (
+    <div
+      className={`w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border ${badgeBorderClass} ${fallbackBgClass}`}
+    >
+      {avatarUrl && !imageFailed ? (
+        <img
+          src={resolveMediaUrl(avatarUrl)}
+          alt={name || email}
+          referrerPolicy="no-referrer"
+          crossOrigin="anonymous"
+          className="w-full h-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span>{initial}</span>
+      )}
+    </div>
+  );
+}
 
 export default function AdminUsersClient() {
   const { user: currentUser, isLoading: isAuthLoading } = useAuth();
   const [users, setUsers] = useState<FullUser[]>([]);
   const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState<DirectoryStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'SUPER_ADMIN' | 'ADMIN' | 'EDITOR' | 'USER'>('ALL');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Role edit modal
-  const [roleModalUser, setRoleModalUser] = useState<FullUser | null>(null);
-  const [selectedRole, setSelectedRole] = useState<'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN'>('USER');
-  const [isUpdating, setIsUpdating] = useState(false);
 
   const fetchUsers = async () => {
     setIsLoading(true);
@@ -51,9 +94,12 @@ export default function AdminUsersClient() {
       if (roleFilter !== 'ALL') params.set('role', roleFilter);
       params.set('limit', '50');
 
-      const data = await api.get<{ users: FullUser[]; total: number }>(`/admin/users?${params.toString()}`);
+      const data = await api.get<{ users: FullUser[]; total: number; stats?: DirectoryStats }>(`/admin/users?${params.toString()}`);
       setUsers(data.users || []);
       setTotal(data.total || 0);
+      if (data.stats) {
+        setStats(data.stats);
+      }
     } catch (err: any) {
       setMessage({ type: 'error', text: err.message || 'Failed to load user directory.' });
     } finally {
@@ -104,24 +150,6 @@ export default function AdminUsersClient() {
     );
   }
 
-  const handleUpdateRole = async () => {
-    if (!roleModalUser) return;
-    setIsUpdating(true);
-    try {
-      await api.patch(`/admin/users/${roleModalUser.id}/role`, { role: selectedRole });
-      setMessage({
-        type: 'success',
-        text: `Role for ${roleModalUser.name || roleModalUser.email} successfully updated to ${selectedRole}.`,
-      });
-      setRoleModalUser(null);
-      await fetchUsers();
-    } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Failed to update user role.' });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
   const handleToggleStatus = async (user: FullUser) => {
     const newStatus = !user.isActive;
     const action = newStatus ? 'activate' : 'suspend';
@@ -140,9 +168,10 @@ export default function AdminUsersClient() {
     }
   };
 
-  const adminCount = users.filter((u) => u.role === 'ADMIN').length;
-  const userCount = users.filter((u) => u.role === 'USER').length;
-  const editorCount = users.filter((u) => u.role === 'EDITOR').length;
+  const superAdminCount = stats?.superAdminCount ?? users.filter((u) => u.role === 'SUPER_ADMIN').length;
+  const adminTeamCount = stats?.adminTeamCount ?? users.filter((u) => u.role === 'ADMIN' || Boolean(u.customRoleId) || Boolean(u.customRole)).length;
+  const userCount = stats?.readerCount ?? users.filter((u) => u.role === 'USER' && !u.customRoleId && !u.customRole).length;
+  const totalCount = stats?.total ?? total;
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto">
@@ -162,6 +191,13 @@ export default function AdminUsersClient() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            href="/admin/team"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-2xs"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-purple-300" />
+            <span>Admin Team Console →</span>
+          </Link>
           <button
             onClick={fetchUsers}
             disabled={isLoading}
@@ -200,23 +236,23 @@ export default function AdminUsersClient() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-[10px] font-bold font-mono text-slate-400 uppercase tracking-wider">Total Members</span>
-          <div className="text-2xl font-black text-slate-900 mt-1">{total}</div>
+          <div className="text-2xl font-black text-slate-900 mt-1">{totalCount}</div>
           <p className="text-[10px] text-slate-500 mt-0.5">Registered radar accounts</p>
         </div>
         <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-[10px] font-bold font-mono text-purple-700 uppercase tracking-wider">Super Admins</span>
-          <div className="text-2xl font-black text-purple-900 mt-1">{adminCount}</div>
+          <div className="text-2xl font-black text-purple-900 mt-1">{superAdminCount}</div>
           <p className="text-[10px] text-slate-500 mt-0.5">System administrators</p>
+        </div>
+        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs">
+          <span className="text-[10px] font-bold font-mono text-indigo-700 uppercase tracking-wider">Admin Team</span>
+          <div className="text-2xl font-black text-indigo-900 mt-1">{adminTeamCount}</div>
+          <p className="text-[10px] text-slate-500 mt-0.5">Staff & assigned roles</p>
         </div>
         <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs">
           <span className="text-[10px] font-bold font-mono text-emerald-700 uppercase tracking-wider">Active Readers</span>
           <div className="text-2xl font-black text-emerald-900 mt-1">{userCount}</div>
           <p className="text-[10px] text-slate-500 mt-0.5">Subscribed intelligence readers</p>
-        </div>
-        <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs">
-          <span className="text-[10px] font-bold font-mono text-sky-700 uppercase tracking-wider">Editors</span>
-          <div className="text-2xl font-black text-sky-900 mt-1">{editorCount}</div>
-          <p className="text-[10px] text-slate-500 mt-0.5">Content analysts</p>
         </div>
       </div>
 
@@ -236,7 +272,7 @@ export default function AdminUsersClient() {
 
         {/* Role Filter Tabs */}
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0 text-xs font-semibold">
-          {(['ALL', 'USER', 'ADMIN', 'EDITOR'] as const).map((r) => (
+          {(['ALL', 'USER', 'SUPER_ADMIN', 'ADMIN', 'EDITOR'] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRoleFilter(r)}
@@ -246,7 +282,15 @@ export default function AdminUsersClient() {
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              {r === 'ALL' ? 'All Roles' : r === 'ADMIN' ? 'Super Admin' : r === 'USER' ? 'Readers' : 'Editors'}
+              {r === 'ALL'
+                ? 'All Roles'
+                : r === 'SUPER_ADMIN'
+                ? 'Super Admin'
+                : r === 'ADMIN'
+                ? 'Admin Team'
+                : r === 'USER'
+                ? 'Readers'
+                : 'Editors'}
             </button>
           ))}
         </div>
@@ -261,7 +305,6 @@ export default function AdminUsersClient() {
                 <th className="py-3 px-4">Member Dossier</th>
                 <th className="py-3 px-4">Role</th>
                 <th className="py-3 px-4">Professional Dossier</th>
-                <th className="py-3 px-4">Subscribed Sectors</th>
                 <th className="py-3 px-4 text-center">Status</th>
                 <th className="py-3 px-4">Joined Date</th>
                 <th className="py-3 px-4 text-right">Actions</th>
@@ -277,26 +320,40 @@ export default function AdminUsersClient() {
                 </tr>
               ) : (
                 users.map((u) => {
-                  const initial = u.name ? u.name[0].toUpperCase() : u.email[0].toUpperCase();
-                  const isAdmin = u.role === 'ADMIN';
+                  const isSuperAdmin = u.role === 'SUPER_ADMIN';
+                  const isTeamAdmin = u.role === 'ADMIN' || Boolean(u.customRole?.name || u.customRoleId);
                   const isEditor = u.role === 'EDITOR';
+                  const avatar = (u as any).avatarUrl || u.profile?.avatarUrl;
+                  const pendingInvite = (u as any).pendingInvitation;
 
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/80 transition-colors group">
                       {/* Member Info */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ${
-                              isAdmin
+                          <UserAvatar
+                            avatarUrl={avatar}
+                            name={u.name}
+                            email={u.email}
+                            badgeBorderClass={
+                              isSuperAdmin
+                                ? 'border-purple-300'
+                                : isTeamAdmin
+                                ? 'border-indigo-300'
+                                : isEditor
+                                ? 'border-sky-300'
+                                : 'border-slate-200'
+                            }
+                            fallbackBgClass={
+                              isSuperAdmin
                                 ? 'bg-purple-600 text-white'
+                                : isTeamAdmin
+                                ? 'bg-indigo-600 text-white'
                                 : isEditor
                                 ? 'bg-sky-600 text-white'
                                 : 'bg-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {initial}
-                          </div>
+                            }
+                          />
                           <div className="min-w-0">
                             <Link
                               href={`/profile/${u.id}`}
@@ -314,27 +371,42 @@ export default function AdminUsersClient() {
 
                       {/* Role Badge */}
                       <td className="py-3.5 px-4">
-                        <button
-                          onClick={() => {
-                            setRoleModalUser(u);
-                            setSelectedRole(u.role);
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold transition-all hover:scale-105 ${
-                            isAdmin
-                              ? 'bg-purple-50 text-purple-800 border border-purple-200'
-                              : isEditor
-                              ? 'bg-sky-50 text-sky-800 border border-sky-200'
-                              : 'bg-slate-100 text-slate-700 border border-slate-200'
-                          }`}
-                          title="Click to edit user role"
-                        >
-                          {isAdmin ? (
-                            <ShieldCheck className="w-3 h-3 text-purple-600" />
+                        <div className="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] font-mono font-bold">
+                          {isSuperAdmin ? (
+                            <span className="inline-flex items-center gap-1 text-purple-900 bg-purple-100 border border-purple-300 px-2.5 py-1 rounded-full shadow-2xs">
+                              <Crown className="w-3.5 h-3.5 text-amber-500" />
+                              <span>SUPER ADMIN</span>
+                            </span>
+                          ) : u.customRole?.name ? (
+                            <span className="inline-flex items-center gap-1 text-indigo-900 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+                              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>{u.customRole.name.toUpperCase()}</span>
+                            </span>
+                          ) : isTeamAdmin ? (
+                            <span className="inline-flex items-center gap-1 text-indigo-900 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+                              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>ADMIN TEAM</span>
+                            </span>
+                          ) : isEditor ? (
+                            <span className="inline-flex items-center gap-1 text-sky-800 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full">
+                              <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
+                              <span>EDITOR</span>
+                            </span>
+                          ) : pendingInvite ? (
+                            <span
+                              className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full"
+                              title={`Invitation sent as ${pendingInvite.customRole?.name || 'Admin Team'}, pending acceptance`}
+                            >
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              <span>READER (INVITED)</span>
+                            </span>
                           ) : (
-                            <UserIcon className="w-3 h-3 text-slate-500" />
+                            <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full">
+                              <UserIcon className="w-3.5 h-3.5 text-slate-500" />
+                              <span>READER</span>
+                            </span>
                           )}
-                          <span>{u.role}</span>
-                        </button>
+                        </div>
                       </td>
 
                       {/* Professional Dossier */}
@@ -356,24 +428,6 @@ export default function AdminUsersClient() {
                         )}
                       </td>
 
-                      {/* Tracked Sectors */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-wrap items-center gap-1 max-w-xs">
-                          {u.interestCategories && u.interestCategories.length > 0 ? (
-                            u.interestCategories.map((cat) => (
-                              <span
-                                key={cat.id}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
-                              >
-                                <span>{cat.icon || '📌'}</span>
-                                <span className="truncate max-w-[90px]">{cat.nameEn}</span>
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-slate-400 text-[11px] italic">Default general feed</span>
-                          )}
-                        </div>
-                      </td>
 
                       {/* Status */}
                       <td className="py-3.5 px-4 text-center">
@@ -407,6 +461,26 @@ export default function AdminUsersClient() {
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {pendingInvite ? (
+                            <Link
+                              href="/admin/team"
+                              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] transition-colors flex items-center gap-1"
+                              title={`Pending invitation as ${pendingInvite.customRole?.name || 'Admin Team'}`}
+                            >
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              <span>Invited</span>
+                            </Link>
+                          ) : !isSuperAdmin && !isTeamAdmin && u.role === 'USER' ? (
+                            <Link
+                              href={`/admin/team?inviteEmail=${encodeURIComponent(u.email)}`}
+                              className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[11px] transition-colors flex items-center gap-1"
+                              title="Invite this reader to the Admin Team with a custom role"
+                            >
+                              <UserPlus className="w-3 h-3" />
+                              <span>Invite</span>
+                            </Link>
+                          ) : null}
+
                           <Link
                             href={`/profile/${u.id}`}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition-colors"
@@ -437,80 +511,6 @@ export default function AdminUsersClient() {
           </table>
         </div>
       </div>
-
-      {/* ─── Role Edit Modal ──────────────────────────────────────────── */}
-      {roleModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="max-w-md w-full bg-white rounded-3xl p-6 border border-slate-200 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-slate-900">Manage Role Assignment</h3>
-                  <p className="text-[11px] text-slate-500">{roleModalUser.name || roleModalUser.email}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setRoleModalUser(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2.5 my-4">
-              {(['USER', 'EDITOR', 'ADMIN', 'SUPER_ADMIN'] as const).map((r) => (
-                <label
-                  key={r}
-                  onClick={() => setSelectedRole(r)}
-                  className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
-                    selectedRole === r
-                      ? 'bg-purple-50 border-purple-500 shadow-xs'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-bold text-xs text-slate-900">
-                      {r === 'SUPER_ADMIN'
-                        ? '👑 Super Admin (Full Governance)'
-                        : r === 'ADMIN'
-                        ? '⚡ Administrator (Operations)'
-                        : r === 'EDITOR'
-                        ? '📝 Content Analyst / Editor'
-                        : '👤 Intelligence Reader (Standard User)'}
-                    </span>
-                  </div>
-                  <input
-                    type="radio"
-                    name="role"
-                    checked={selectedRole === r}
-                    onChange={() => setSelectedRole(r)}
-                    className="accent-purple-600"
-                  />
-                </label>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-slate-100">
-              <button
-                onClick={() => setRoleModalUser(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleUpdateRole}
-                disabled={isUpdating}
-                className="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50"
-              >
-                {isUpdating ? 'Updating Role...' : 'Save Role Assignment'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

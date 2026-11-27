@@ -38,6 +38,7 @@ import {
   Link as LinkIcon,
   Eye,
   EyeOff,
+  Crown,
 } from 'lucide-react';
 
 const PRESET_COVERS = [
@@ -116,6 +117,10 @@ export default function MyProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Team Invitations
+  const [pendingInvitations, setPendingInvitations] = useState<any[]>([]);
+  const [isRespondingInvitation, setIsRespondingInvitation] = useState(false);
+
   // Upload & Modal states
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
@@ -130,7 +135,10 @@ export default function MyProfilePage() {
   const loadProfile = async () => {
     setIsLoading(true);
     try {
-      const data = await api.get<FullUser>('/users/me/profile');
+      const [data, invs] = await Promise.all([
+        api.get<FullUser>('/users/me/profile'),
+        api.get<any[]>('/users/me/team-invitations').catch(() => []),
+      ]);
       setProfileData(data);
       setName(data.name || '');
       setProfession(data.profile?.profession || '');
@@ -140,10 +148,39 @@ export default function MyProfilePage() {
       setBio(data.profile?.bio || '');
       setAvatarUrl(data.profile?.avatarUrl || '');
       setCoverUrl(data.profile?.coverUrl || '');
+      setPendingInvitations(invs || []);
     } catch (err: any) {
       setFeedback({ type: 'error', text: err.message || 'Failed to load profile details.' });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleAcceptInvitation = async (invId: string) => {
+    setIsRespondingInvitation(true);
+    try {
+      const res = await api.post<{ message: string }>(`/users/me/team-invitations/${invId}/accept`, {});
+      setFeedback({ type: 'success', text: res.message || '🎉 Successfully joined the Admin Team!' });
+      if (refreshUser) await refreshUser();
+      await loadProfile();
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err.message || 'Failed to accept invitation.' });
+    } finally {
+      setIsRespondingInvitation(false);
+    }
+  };
+
+  const handleDeclineInvitation = async (invId: string) => {
+    if (!confirm('Are you sure you want to decline this team invitation?')) return;
+    setIsRespondingInvitation(true);
+    try {
+      await api.post(`/users/me/team-invitations/${invId}/decline`, {});
+      setFeedback({ type: 'success', text: 'Invitation declined.' });
+      await loadProfile();
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err.message || 'Failed to decline invitation.' });
+    } finally {
+      setIsRespondingInvitation(false);
     }
   };
 
@@ -426,6 +463,52 @@ export default function MyProfilePage() {
             </Link>
           )}
         </div>
+
+        {/* ─── Pending Admin Team Invitations ───────────────────────────────── */}
+        {pendingInvitations.length > 0 && (
+          <div className="space-y-3">
+            {pendingInvitations.map((inv) => (
+              <div
+                key={inv.id}
+                className="p-5 rounded-3xl bg-gradient-to-r from-purple-950 via-slate-900 to-indigo-950 text-white border border-purple-800/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-purple-500/20 border border-purple-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                    <Crown className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 text-[10px] font-mono font-bold uppercase tracking-wider mb-1 border border-purple-400/20">
+                      <span>ADMIN TEAM INVITATION</span>
+                    </div>
+                    <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
+                      <span>Appointed as {inv.customRole?.name || 'Administrator'}</span>
+                    </h3>
+                    <p className="text-xs text-purple-200/80 mt-0.5">
+                      Invited by <strong>{inv.invitedBy?.name || 'Superadmin'}</strong> • Includes {inv.customRole?.permissions?.length || 0} administrative capabilities
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 sm:shrink-0">
+                  <button
+                    onClick={() => handleAcceptInvitation(inv.id)}
+                    disabled={isRespondingInvitation}
+                    className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs tracking-wider uppercase transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    Accept Appointment
+                  </button>
+                  <button
+                    onClick={() => handleDeclineInvitation(inv.id)}
+                    disabled={isRespondingInvitation}
+                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-colors cursor-pointer"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Feedback Alert */}
         {feedback && (
