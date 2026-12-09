@@ -12,6 +12,7 @@ import { useAuth } from '../providers/auth-context';
 import { useLanguage } from '../providers/language-context';
 import { api, Article, NewsSource } from '../lib/api';
 import { decodeHtmlEntities } from '../lib/text-utils';
+import { toArticle } from '../lib/article-mapper';
 import {
   Compass,
   Sparkles,
@@ -238,60 +239,7 @@ export default function Home() {
     return `/articles?${queryParams.toString()}`;
   };
 
-  const formatArticle = (item: any): Article => {
-    const firstAnalysis = item.analyses && item.analyses.length > 0 ? item.analyses[0] : null;
-    return {
-      id: item.id,
-      title: item.title,
-      titleBn: item.titleBn,
-      titleEn: item.titleEn,
-      summary: item.summary,
-      summaryBn: item.summaryBn,
-      summaryEn: item.summaryEn,
-      content: item.content || '',
-      contentEn: item.contentEn,
-      language: item.language,
-      imageUrl: item.imageUrl,
-      canonicalUrl: item.canonicalUrl,
-      publishedAt: item.publishedAt || item.createdAt,
-      source: item.source || { name: 'Verified Source', domain: 'source.gov.bd', reliabilityRating: 85 },
-      isAiRecommended: item.isAiRecommended,
-      matchedInterests: item.matchedInterests,
-      recommendationReason: item.recommendationReason,
-      topics:
-        item.topics?.map((t: any) => ({
-          category: {
-            id: t.topic,
-            slug: t.topic,
-            nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
-            nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-            icon: t.topic === 'sports' ? 'trophy' : 'tag',
-          },
-        })) || [],
-      analysis: firstAnalysis
-        ? {
-            id: firstAnalysis.id,
-            whatHappened: firstAnalysis.whatChanged || item.summary,
-            whyItHappened: firstAnalysis.whyItMatters || 'Structural economic and policy adjustment.',
-            bangladeshSignificance: firstAnalysis.bdImplications || 'Directly affects national stability.',
-            careerBusinessImpact:
-              (firstAnalysis.opportunities && firstAnalysis.opportunities[0]) ||
-              (firstAnalysis.firstOrderEffects && firstAnalysis.firstOrderEffects[0]) ||
-              'Improves operating certainty for businesses and career tracks.',
-            whatHappensNext:
-              (firstAnalysis.secondOrderEffects && firstAnalysis.secondOrderEffects[0]) ||
-              'Further normalization expected over the coming fiscal quarter.',
-            indicatorsToWatch:
-              firstAnalysis.whatToMonitor && firstAnalysis.whatToMonitor.length > 0
-                ? firstAnalysis.whatToMonitor
-                : ['Official statistics release', 'Exchange rate fluctuations'],
-            sentiment: 'POSITIVE',
-            confidenceScore: 92,
-            modelVersion: firstAnalysis.modelVersion,
-          }
-        : undefined,
-    };
-  };
+  const formatArticle = toArticle;
 
   // Load initial page 1 on filter, search, auth, or language change
   useEffect(() => {
@@ -596,9 +544,10 @@ export default function Home() {
                     : (lang === 'bn' ? (hasBengaliTitle ? story.titleBn! : (story.titleBn || story.title)) : story.title);
                   const displayTitle = decodeHtmlEntities(rawTitle);
 
+                  // Always show the article's own summary, never the AI's forward-looking prediction.
                   const rawSummary = isDefaultBangla
-                    ? (lang === 'en' ? (story.summaryEn || story.analysis?.whatHappensNext || story.summary) : (story.analysis?.whatHappensNext || story.summary))
-                    : (lang === 'bn' ? (hasBengaliSummary ? story.summaryBn! : (story.analysis?.whatHappensNext || story.summary)) : (story.analysis?.whatHappensNext || story.summary));
+                    ? (lang === 'en' ? (story.summaryEn || story.summary) : story.summary)
+                    : (lang === 'bn' ? (hasBengaliSummary ? story.summaryBn! : (story.summaryBn || story.summary)) : story.summary);
                   const displaySummary = decodeHtmlEntities(rawSummary);
 
                   return (

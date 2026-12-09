@@ -21,6 +21,7 @@ import { Sidebar } from '../../components/layout/Sidebar';
 import { ArticleCard } from '../../components/articles/ArticleCard';
 import { ArticleModal } from '../../components/articles/ArticleModal';
 import { api, Article } from '../../lib/api';
+import { toArticle } from '../../lib/article-mapper';
 import { useAuth } from '../../providers/auth-context';
 
 export default function SavedArticlesClient() {
@@ -51,59 +52,7 @@ export default function SavedArticlesClient() {
     try {
       const res = await api.get<{ data: any[]; meta: any }>('/articles/saved?page=1&limit=50');
       if (res && res.data) {
-        const formatted: Article[] = res.data.map((item: any) => {
-          const firstAnalysis = item.analyses && item.analyses.length > 0 ? item.analyses[0] : null;
-          return {
-            id: item.id,
-            title: item.title,
-            titleBn: item.titleBn,
-            titleEn: item.titleEn,
-            summary: item.summary,
-            summaryBn: item.summaryBn,
-            summaryEn: item.summaryEn,
-            content: item.content || '',
-            contentEn: item.contentEn,
-            language: item.language,
-            imageUrl: item.imageUrl,
-            canonicalUrl: item.canonicalUrl,
-            publishedAt: item.publishedAt || item.createdAt,
-            source: item.source || { name: 'Verified Source', domain: 'source.gov.bd', reliabilityRating: 85 },
-            isAiRecommended: item.isAiRecommended,
-            matchedInterests: item.matchedInterests,
-            recommendationReason: item.recommendationReason,
-            topics:
-              item.topics?.map((t: any) => ({
-                category: {
-                  id: t.topic,
-                  slug: t.topic,
-                  nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
-                  nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-                  icon: t.topic === 'sports' ? 'trophy' : 'tag',
-                },
-              })) || [],
-            analysis: firstAnalysis
-              ? {
-                  id: firstAnalysis.id,
-                  whatHappened: firstAnalysis.whatChanged || item.summary,
-                  whyItHappened: firstAnalysis.whyItMatters || 'Structural economic and policy adjustment.',
-                  bangladeshSignificance: firstAnalysis.bdImplications || 'Directly affects national stability.',
-                  careerBusinessImpact:
-                    (firstAnalysis.opportunities && firstAnalysis.opportunities[0]) ||
-                    (firstAnalysis.firstOrderEffects && firstAnalysis.firstOrderEffects[0]) ||
-                    'Improves operating certainty for businesses and career tracks.',
-                  whatHappensNext:
-                    (firstAnalysis.secondOrderEffects && firstAnalysis.secondOrderEffects[0]) ||
-                    'Further normalization expected over the coming fiscal quarter.',
-                  indicatorsToWatch:
-                    firstAnalysis.whatToMonitor && firstAnalysis.whatToMonitor.length > 0
-                      ? firstAnalysis.whatToMonitor
-                      : ['Official statistics release', 'Exchange rate fluctuations'],
-                  sentiment: 'POSITIVE',
-                  confidenceScore: 92,
-                }
-              : undefined,
-          };
-        });
+        const formatted: Article[] = res.data.map(toArticle);
 
         setSavedArticles(formatted);
         setSavedArticleIds(formatted.map((a) => a.id));

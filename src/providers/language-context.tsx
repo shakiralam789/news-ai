@@ -42,8 +42,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLang(lang === 'en' ? 'bn' : 'en');
   };
 
+  // Look up the active language first, falling back to English for any missing key.
   const t = (key: keyof typeof TRANSLATIONS.en): string => {
-    return TRANSLATIONS.en[key] || String(key);
+    return TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || String(key);
   };
 
   return (

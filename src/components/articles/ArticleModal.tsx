@@ -35,6 +35,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
+import { toArticle } from '../../lib/article-mapper';
 import { useLanguage } from '../../providers/language-context';
 import { localizeAnalysis } from '../../lib/translations';
 import { decodeHtmlEntities, formatArticleParagraphs } from '../../lib/text-utils';
@@ -198,58 +199,7 @@ export function ArticleModal({
         const data = await api.get<any>(`/articles/${articleId}`);
         if (!isMounted || !data) return;
 
-        const firstAnalysis = data.analyses && data.analyses.length > 0 ? data.analyses[0] : null;
-
-        const formatted: Article = {
-          id: data.id,
-          title: data.title,
-          titleBn: data.titleBn,
-          titleEn: data.titleEn,
-          summary: data.summary,
-          summaryBn: data.summaryBn,
-          summaryEn: data.summaryEn,
-          content: data.content || data.summary || '',
-          contentBn: data.contentBn,
-          contentEn: data.contentEn,
-          language: data.language,
-          imageUrl: data.imageUrl,
-          canonicalUrl: data.canonicalUrl,
-          publishedAt: data.publishedAt || data.createdAt,
-          source: data.source || { name: 'Verified National Source', domain: 'source.gov.bd', reliabilityRating: 88 },
-          isAiRecommended: data.isAiRecommended,
-          matchedInterests: data.matchedInterests,
-          recommendationReason: data.recommendationReason,
-          topics:
-            data.topics?.map((t: any) => ({
-              category: {
-                id: t.topic,
-                slug: t.topic,
-                nameEn: t.topic === 'sports' ? 'SPORTS & ATHLETICS' : t.topic.replace(/-/g, ' ').toUpperCase(),
-                nameBn: t.topic === 'sports' ? 'খেলাধুলা' : t.topic,
-                icon: t.topic === 'sports' ? '🏆' : '📌',
-              },
-            })) || [],
-          entities: data.entities || [],
-          analysis: firstAnalysis
-            ? {
-                id: firstAnalysis.id,
-                whatHappened: firstAnalysis.whatChanged || data.summary,
-                whyItHappened: firstAnalysis.whyItMatters || 'Regulatory framework updates and market movements.',
-                bangladeshSignificance:
-                  firstAnalysis.bdImplications || 'Directly impacts policy predictability and economic momentum in Bangladesh.',
-                careerBusinessImpact:
-                  firstAnalysis.firstOrderEffects?.[0] ||
-                  'Businesses should review contract terms and staffing plans; professionals should monitor sector benchmarks.',
-                whatHappensNext:
-                  firstAnalysis.secondOrderEffects?.[0] ||
-                  'Further administrative statements or policy circulars expected within the next 30 to 60 days.',
-                indicatorsToWatch: firstAnalysis.whatToMonitor || ['Inflation (CPI)', 'BB Forex Reserves'],
-                sentiment: 'NEUTRAL',
-                confidenceScore: firstAnalysis.confidenceLevel === 'high' ? 95 : 85,
-                modelVersion: firstAnalysis.modelVersion || 'radar-ai-engine',
-              }
-            : undefined,
-        };
+        const formatted: Article = toArticle(data);
 
         setArticle(formatted);
 

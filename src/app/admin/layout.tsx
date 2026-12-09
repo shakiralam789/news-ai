@@ -45,8 +45,13 @@ export default function AdminLayout({
         sourcesChecked: number;
         newArticlesIngested: number;
         totalArticles: number;
+        alreadyRunning?: boolean;
       }>('/admin/sources/ingest');
-      setCrawlMessage(`🎉 Crawl Complete: +${res.newArticlesIngested} articles (${res.totalArticles} total)`);
+      setCrawlMessage(
+        res.alreadyRunning
+          ? 'A crawl is already running. New articles will appear when it finishes.'
+          : `🎉 Crawl Complete: +${res.newArticlesIngested} articles (${res.totalArticles} total)`,
+      );
       setTimeout(() => setCrawlMessage(null), 6000);
     } catch (err: any) {
       setCrawlMessage(`Crawl notice: ${err.message || 'Completed'}`);

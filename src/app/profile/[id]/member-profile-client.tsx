@@ -39,7 +39,13 @@ export default function MemberProfileClient({ userId }: { userId: string }) {
     if (!userId) return;
     setIsLoading(true);
     try {
-      const data = await api.get<FullUser>(`/users/profile/${userId}`);
+      // Admins get the full record; everyone else gets the public profile (no email, role or status).
+      const canManageUsers =
+        currentUser?.role === 'SUPER_ADMIN' ||
+        Boolean(currentUser?.customRole?.permissions?.includes('manage_users'));
+      const data = await api.get<FullUser>(
+        canManageUsers ? `/admin/users/${userId}` : `/users/profile/${userId}`,
+      );
       setMember(data);
     } catch (err: any) {
       setError(err.message || 'User profile not found.');
@@ -50,7 +56,7 @@ export default function MemberProfileClient({ userId }: { userId: string }) {
 
   useEffect(() => {
     loadMember();
-  }, [userId]);
+  }, [userId, currentUser?.id]);
 
   const handleToggleStatus = async () => {
     if (!member) return;

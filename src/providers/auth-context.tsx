@@ -141,10 +141,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const changePassword = async (currentPassword: string, newPassword: string) => {
-    return api.post<{ message: string }>('/users/me/change-password', {
+    // Changing the password revokes all existing tokens; the response carries a fresh one
+    // for this session so the user stays signed in here.
+    const res = await api.post<{ message: string; token?: string }>('/users/me/change-password', {
       currentPassword,
       newPassword,
     });
+    if (res.token) {
+      localStorage.setItem('bir_token', res.token);
+      setToken(res.token);
+    }
+    return { message: res.message };
   };
 
   const logout = () => {

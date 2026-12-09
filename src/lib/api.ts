@@ -137,16 +137,16 @@ export interface Article {
     };
   }[];
   entities?: ArticleEntity[];
+  /** AI analysis as stored by the backend. Fields are absent when no analysis exists. */
   analysis?: {
     id: string;
-    whatHappened: string;
-    whyItHappened: string;
-    bangladeshSignificance: string;
-    careerBusinessImpact: string;
-    whatHappensNext: string;
-    indicatorsToWatch: string[];
-    sentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
-    confidenceScore: number;
+    whatHappened?: string;
+    whyItHappened?: string;
+    bangladeshSignificance?: string;
+    careerBusinessImpact?: string;
+    whatHappensNext?: string;
+    indicatorsToWatch?: string[];
+    confidenceLevel?: string;
     modelVersion?: string | null;
   };
 

@@ -67,7 +67,7 @@ export default function AdminIndicatorsClient() {
     setError('');
     setSuccessMsg('');
     try {
-      const res = await api.post<{ synced: number; timestamp: string; indicators: Indicator[] }>('/indicators/sync');
+      const res = await api.post<{ synced: number; timestamp: string; indicators: Indicator[] }>('/admin/indicators/sync');
       setIndicators(res.indicators || []);
       setSuccessMsg(
         `⚡ Successfully refreshed ${res.synced} economic indicators live from Bangladesh Bank (BB), Dhaka Stock Exchange (DSE), and BBS!`,
