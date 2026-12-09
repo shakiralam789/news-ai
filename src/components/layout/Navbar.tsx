@@ -112,7 +112,9 @@ export function Navbar({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await api.get<{ data: any[] }>(`/articles?search=${encodeURIComponent(q)}&limit=4`);
+        const res = await api.get<{ data: any[] }>(
+          `/articles?search=${encodeURIComponent(q)}&limit=4&lang=${encodeURIComponent(lang)}`,
+        );
         if (res?.data) {
           setQuickResults(res.data);
         }
@@ -124,7 +126,7 @@ export function Navbar({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, lang]);
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

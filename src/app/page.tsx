@@ -38,16 +38,17 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       const paramTopic = params.get('topic') || params.get('filter');
       if (paramTopic) return paramTopic;
-      return localStorage.getItem('bir_active_filter') || 'all';
     }
     return 'all';
   });
 
   const setActiveFilter = (slug: string) => {
     setActiveFilterState(slug);
+    setSearchQueryState('');
     if (typeof window !== 'undefined') {
-      localStorage.setItem('bir_active_filter', slug);
       const url = new URL(window.location.href);
+      url.searchParams.delete('search');
+      url.searchParams.delete('q');
       if (slug === 'all') {
         url.searchParams.delete('topic');
       } else {
@@ -132,6 +133,9 @@ export default function Home() {
 
   const handleSearch = (q: string) => {
     setSearchQueryState(q);
+    if (q.trim()) {
+      setActiveFilterState('all');
+    }
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (!q.trim()) {
@@ -139,6 +143,8 @@ export default function Home() {
         url.searchParams.delete('q');
       } else {
         url.searchParams.set('search', q.trim());
+        url.searchParams.delete('topic');
+        url.searchParams.delete('filter');
       }
       window.history.replaceState({}, '', url.toString());
     }
@@ -217,9 +223,6 @@ export default function Home() {
 
     if (searchQuery.trim()) {
       queryParams.set('search', searchQuery.trim());
-      if (activeFilter !== 'all' && activeFilter !== 'saved') {
-        queryParams.set('topic', activeFilter);
-      }
       return `/articles?${queryParams.toString()}`;
     }
     if (activeFilter === 'saved') {
