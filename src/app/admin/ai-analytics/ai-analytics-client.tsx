@@ -169,6 +169,7 @@ export default function AdminAiAnalyticsClient() {
     };
     currentSpendTodayUsd: number;
     dailyThresholdExceeded: boolean;
+    warnings?: string[];
   } | null>(null);
   const [spendLimitInput, setSpendLimitInput] = useState<string>('5.0');
   const [isSavingAlert, setIsSavingAlert] = useState<boolean>(false);
@@ -400,6 +401,20 @@ export default function AdminAiAnalyticsClient() {
           </div>
         </div>
       )}
+
+      {/* Other alerts: monthly limit, API error rate, cache hit rate */}
+      {alerts?.warnings?.map((warning) => (
+        <div
+          key={warning}
+          className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 shadow-xs"
+        >
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="flex-1 text-xs">
+            <span className="font-bold text-amber-800">AI Alert: </span>
+            {warning}
+          </div>
+        </div>
+      ))}
 
       {/* ─── Top Level Stat Cards ─────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

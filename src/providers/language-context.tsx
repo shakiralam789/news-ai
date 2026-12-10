@@ -42,9 +42,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLang(lang === 'en' ? 'bn' : 'en');
   };
 
-  // Look up the active language first, falling back to English for any missing key.
+  // The interface is always English. The language toggle only switches article
+  // content and AI chat replies, so `lang` is deliberately not used here.
   const t = (key: keyof typeof TRANSLATIONS.en): string => {
-    return TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || String(key);
+    return TRANSLATIONS.en[key] || String(key);
   };
 
   return (
