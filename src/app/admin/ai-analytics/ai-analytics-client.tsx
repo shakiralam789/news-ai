@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { api } from '../../../lib/api';
+import { useDebouncedValue } from '../../../hooks/use-debounced-value';
 import {
   Cpu,
   Coins,
@@ -144,6 +145,9 @@ export default function AdminAiAnalyticsClient() {
   const [breakdown, setBreakdown] = useState<BreakdownItem[]>([]);
   const [timeseries, setTimeseries] = useState<TimeseriesItem[]>([]);
   const [userUsage, setUserUsage] = useState<UserUsageItem[]>([]);
+  const [userSearch, setUserSearch] = useState<string>('');
+  // Filter only after typing pauses for 300 ms, not on every keystroke.
+  const debouncedUserSearch = useDebouncedValue(userSearch, 300);
   const [logs, setLogs] = useState<RequestLogItem[]>([]);
   const [logMeta, setLogMeta] = useState<{ total: number; page: number; limit: number; totalPages: number }>({
     total: 0,
@@ -863,11 +867,42 @@ export default function AdminAiAnalyticsClient() {
       )}
 
       {/* ─── TAB 4: User-Level Usage ──────────────────────────────────────── */}
-      {activeTab === 'users' && (
+      {activeTab === 'users' && (() => {
+        // Filters the loaded users by name, email or role, once typing pauses.
+        const term = debouncedUserSearch.trim().toLowerCase();
+        const visibleUsers = term
+          ? userUsage.filter((u) =>
+              [u.name, u.email, u.role].some((field) => field?.toLowerCase().includes(term)),
+            )
+          : userUsage;
+
+        return (
         <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">User-Level AI Consumption</h3>
-            <p className="text-xs text-slate-500">Attributable token consumption and expenses per individual user</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">User-Level AI Consumption</h3>
+              <p className="text-xs text-slate-500">Attributable token consumption and expenses per individual user</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {term && (
+                <span className="text-[11px] text-slate-500">
+                  {visibleUsers.length} of {userUsage.length} users
+                </span>
+              )}
+              <div className="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs">
+                <Search className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
+                <input
+                  type="search"
+                  aria-label="Search users by name, email or role"
+                  placeholder="Search name, email, role..."
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && setUserSearch('')}
+                  className="bg-transparent outline-none text-xs text-slate-700 w-40 sm:w-56"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -883,14 +918,16 @@ export default function AdminAiAnalyticsClient() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {userUsage.length === 0 ? (
+                {visibleUsers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400">
-                      No user-attributed requests found for this period.
+                      {term
+                        ? `No users match "${debouncedUserSearch.trim()}".`
+                        : 'No user-attributed requests found for this period.'}
                     </td>
                   </tr>
                 ) : (
-                  userUsage.map((u) => (
+                  visibleUsers.map((u) => (
                     <tr key={u.userId} className="hover:bg-slate-50/60 transition-colors">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
@@ -923,7 +960,8 @@ export default function AdminAiAnalyticsClient() {
             </table>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ─── TAB 5: Thresholds & Alerts ───────────────────────────────────── */}
       {activeTab === 'alerts' && (
