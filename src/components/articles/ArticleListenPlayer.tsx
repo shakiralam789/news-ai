@@ -25,17 +25,18 @@ interface ListenPrefs {
   mode: ListenMode;
 }
 
-const DEFAULT_PREFS: ListenPrefs = { voice: DEFAULT_VOICE, speed: 1, mode: 'summary' };
+const DEFAULT_PREFS: ListenPrefs = { voice: DEFAULT_VOICE, speed: 1, mode: 'full' };
 
 function loadPrefs(): ListenPrefs {
   if (typeof window === 'undefined') return DEFAULT_PREFS;
   try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<ListenPrefs>;
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Partial<ListenPrefs> & { readMode?: ListenMode };
     const validVoice = saved.voice === 'device' || AI_VOICES.some((v) => v.id === saved.voice);
     return {
       voice: validVoice ? (saved.voice as VoiceChoice) : DEFAULT_PREFS.voice,
       speed: SPEEDS.includes(saved.speed as (typeof SPEEDS)[number]) ? (saved.speed as number) : 1,
-      mode: saved.mode === 'full' ? 'full' : 'summary',
+      // Saved as `readMode`: the old `mode` field held a default of 'summary', not a choice.
+      mode: saved.readMode === 'summary' ? 'summary' : 'full',
     };
   } catch {
     return DEFAULT_PREFS;
@@ -213,7 +214,8 @@ export function ArticleListenPlayer({
 
   useEffect(() => {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      const { mode, ...rest } = prefs;
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ ...rest, readMode: mode }));
     } catch {
       // storage full or blocked: preferences just won't persist
     }
@@ -969,7 +971,7 @@ export function ArticleListenPlayer({
           <div className="flex flex-col gap-1">
             <span className="font-semibold text-slate-600">Read</span>
             <div className="flex rounded-lg border border-slate-200 bg-white overflow-hidden">
-              {(['summary', 'full'] as const).map((m) => (
+              {(['full', 'summary'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
