@@ -13,6 +13,7 @@ import { useLanguage } from '../providers/language-context';
 import { api, Article, NewsSource } from '../lib/api';
 import { decodeHtmlEntities } from '../lib/text-utils';
 import { toArticle } from '../lib/article-mapper';
+import { speakShort } from '../lib/browser-speech';
 import {
   Compass,
   Sparkles,
@@ -84,6 +85,21 @@ export default function Home() {
   }, [lang]);
 
   const [articles, setArticles] = useState<Article[]>([]);
+  /** The search query the current `articles` were loaded for. */
+  const [articlesQuery, setArticlesQuery] = useState<string | null>(null);
+  /**
+   * The query of the current results when they came from a voice search (else null).
+   * Articles opened from these results are read aloud automatically; everything else waits
+   * for the reader to press play. `listen=1` marks a voice search started on another page.
+   */
+  const [voiceSearchQuery, setVoiceSearchQuery] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('listen') === '1' ? (params.get('search') || '').trim() || null : null;
+  });
+  /** The article opened from voice-search results, with a fresh token per opening. */
+  const [autoListen, setAutoListen] = useState<{ id: string; token: number } | null>(null);
+  const announcedEmptyRef = useRef<string | null>(null);
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -101,7 +117,9 @@ export default function Home() {
   });
   const [modalInitialArticle, setModalInitialArticle] = useState<Article | null>(null);
 
-  const openArticleModal = (art: Article | string) => {
+  const openArticleModal = (art: Article | string, options?: { fromVoiceSearch?: boolean }) => {
+    const id = typeof art === 'string' ? art : art.id;
+    setAutoListen(options?.fromVoiceSearch ? { id, token: Date.now() } : null);
     if (typeof art === 'string') {
       setModalArticleId(art);
       const found = articles.find((a) => a.id === art) || null;
@@ -123,6 +141,7 @@ export default function Home() {
   };
 
   const closeArticleModal = () => {
+    setAutoListen(null);
     setModalArticleId(null);
     setModalInitialArticle(null);
     if (typeof window !== 'undefined') {
@@ -132,8 +151,9 @@ export default function Home() {
     }
   };
 
-  const handleSearch = (q: string) => {
+  const handleSearch = (q: string, options?: { fromVoice?: boolean }) => {
     setSearchQueryState(q);
+    setVoiceSearchQuery(options?.fromVoice && q.trim() ? q.trim() : null);
     if (q.trim()) {
       setActiveFilterState('all');
     }
@@ -256,6 +276,7 @@ export default function Home() {
           setUserInterests(res.meta.userInterests);
         }
 
+        setArticlesQuery(searchQuery.trim());
         if (res.data && res.data.length > 0) {
           const formatted = res.data.map(formatArticle);
           setArticles(formatted);
@@ -267,6 +288,7 @@ export default function Home() {
       } catch (err) {
         console.error('Failed to load articles from API', err);
         if (isCurrent) {
+          setArticlesQuery(searchQuery.trim());
           setArticles([]);
           setHasMore(false);
         }
@@ -282,6 +304,26 @@ export default function Home() {
       isCurrent = false;
     };
   }, [activeFilter, user, searchQuery, lang]);
+
+  const isVoiceResults = voiceSearchQuery !== null && voiceSearchQuery === searchQuery.trim();
+
+  // The `listen=1` marker has done its job once read; keep the address clean.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('listen')) return;
+    url.searchParams.delete('listen');
+    window.history.replaceState({}, '', url.toString());
+  }, []);
+
+  // A voice search that found nothing says so out loud (once per search).
+  useEffect(() => {
+    // Spoken replies are for signed-in users, like article reading.
+    if (!user || !isVoiceResults || isLoading || articlesQuery !== voiceSearchQuery || articles.length > 0) return;
+    if (announcedEmptyRef.current === voiceSearchQuery) return;
+    announcedEmptyRef.current = voiceSearchQuery;
+    const query = voiceSearchQuery;
+    void speakShort(lang === 'bn' ? `"${query}" নিয়ে কোনো খবর পাওয়া যায়নি।` : `No news found for ${query}.`, lang);
+  }, [user, isVoiceResults, isLoading, articlesQuery, voiceSearchQuery, articles.length, lang]);
 
   // Load next page on scroll (Facebook-style infinite scroll)
   const loadMoreArticles = async () => {
@@ -417,6 +459,9 @@ export default function Home() {
                       ({articles.length} {articles.length === 1 ? 'report' : 'reports'})
                     </span>
                   )}
+                  {user && isVoiceResults && !isLoading && articles.length > 0 && (
+                    <span className="text-emerald-700 text-[11px] ml-1.5 font-normal">· open a story to hear it</span>
+                  )}
                 </span>
               </div>
               <button
@@ -488,7 +533,7 @@ export default function Home() {
                   key={article.id}
                   article={article}
                   isSaved={savedArticleIds.includes(article.id)}
-                  onOpenModal={(art) => openArticleModal(art)}
+                  onOpenModal={(art) => openArticleModal(art, { fromVoiceSearch: isVoiceResults })}
                   onSave={(id) => {
                     setSavedArticleIds((prev) =>
                       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -668,6 +713,7 @@ export default function Home() {
         isOpen={!!modalArticleId}
         onClose={closeArticleModal}
         initialArticle={modalInitialArticle}
+        autoListenToken={autoListen && autoListen.id === modalArticleId ? autoListen.token : null}
         isSaved={modalArticleId ? savedArticleIds.includes(modalArticleId) : false}
         onToggleSave={(id) => {
           setSavedArticleIds((prev) =>

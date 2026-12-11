@@ -24,10 +24,12 @@ import {
   Layers,
   BrainCircuit,
   Briefcase,
+  Mic,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-context';
 import { api, InterestCategory, resolveMediaUrl } from '../../lib/api';
 import { useLanguage } from '../../providers/language-context';
+import { useSpeechRecognition } from '../../hooks/use-speech-recognition';
 
 export function Navbar({
   lang: propLang,
@@ -39,7 +41,8 @@ export function Navbar({
   lang?: 'en' | 'bn';
   onToggleLang?: () => void;
   searchQuery?: string;
-  onSearch?: (query: string) => void;
+  /** `fromVoice` is true when the query was spoken; its results are then read aloud when opened. */
+  onSearch?: (query: string, options?: { fromVoice?: boolean }) => void;
   onSelectArticle?: (item: any) => void;
 }) {
   const router = useRouter();
@@ -128,16 +131,30 @@ export function Navbar({
     return () => clearTimeout(timer);
   }, [searchQuery, lang]);
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const runSearch = (query: string, fromVoice = false) => {
     setShowQuickResults(false);
-    const q = searchQuery.trim();
+    const q = query.trim();
     if (onSearch) {
-      onSearch(q);
+      onSearch(q, { fromVoice });
     } else {
-      router.push(`/?search=${encodeURIComponent(q)}`);
+      router.push(`/?search=${encodeURIComponent(q)}${fromVoice && q ? '&listen=1' : ''}`);
     }
   };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    runSearch(searchQuery);
+  };
+
+  // Voice search: speak in the selected article language; searching starts when you stop
+  // talking. Articles opened from these results are then read aloud automatically.
+  const voiceSearch = useSpeechRecognition({
+    lang,
+    onFinal: (text) => {
+      setSearchQuery(text);
+      runSearch(text, true);
+    },
+  });
 
   const handleClear = () => {
     setSearchQuery('');
@@ -190,16 +207,21 @@ export function Navbar({
               <input
                 ref={searchInputRef}
                 type="text"
-                placeholder="Search intelligence, sectors, entities, policies..."
-                value={searchQuery}
+                placeholder={
+                  voiceSearch.listening
+                    ? `Listening (${lang === 'bn' ? 'Bangla' : 'English'})... speak now`
+                    : 'Search intelligence, sectors, entities, policies...'
+                }
+                value={voiceSearch.listening ? voiceSearch.transcript : searchQuery}
                 onChange={(e) => {
+                  voiceSearch.clearError();
                   setSearchQuery(e.target.value);
                   setShowQuickResults(true);
                 }}
                 onFocus={() => {
                   if (searchQuery.trim().length >= 2) setShowQuickResults(true);
                 }}
-                className="w-full pl-9 pr-14 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-sans"
+                className="w-full pl-9 pr-20 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 transition-all font-sans"
               />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 {searchQuery && (
@@ -210,6 +232,22 @@ export function Navbar({
                     title="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {voiceSearch.supported && (
+                  <button
+                    type="button"
+                    onClick={() => (voiceSearch.listening ? voiceSearch.stop() : voiceSearch.start())}
+                    className={`p-1 rounded transition-colors cursor-pointer ${
+                      voiceSearch.listening
+                        ? 'text-white bg-rose-500 animate-pulse'
+                        : 'text-slate-400 hover:text-emerald-700 hover:bg-slate-200'
+                    }`}
+                    title={voiceSearch.listening ? 'Stop listening' : 'Search by voice'}
+                    aria-label={voiceSearch.listening ? 'Stop listening' : 'Search by voice'}
+                    aria-pressed={voiceSearch.listening}
+                  >
+                    <Mic className="w-3.5 h-3.5" />
                   </button>
                 )}
                 {isMobileSearchOpen && (
@@ -232,6 +270,15 @@ export function Navbar({
                 </button>
               </div>
             </form>
+
+            {voiceSearch.error && (
+              <div
+                role="alert"
+                className="absolute top-full left-0 right-0 mt-2 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] shadow-sm z-50"
+              >
+                {voiceSearch.error}
+              </div>
+            )}
 
             {/* Quick Live Search Dropdown */}
             {showQuickResults && searchQuery.trim().length >= 2 && (

@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { api, Article } from '../../lib/api';
 import { toArticle } from '../../lib/article-mapper';
+import { ArticleListenPlayer } from './ArticleListenPlayer';
 import { useLanguage } from '../../providers/language-context';
 import { localizeAnalysis } from '../../lib/translations';
 import { decodeHtmlEntities, formatArticleParagraphs } from '../../lib/text-utils';
@@ -48,6 +49,8 @@ interface ArticleModalProps {
   initialArticle?: Article | null;
   isSaved?: boolean;
   onToggleSave?: (id: string) => void;
+  /** Set when opened from voice-search results: the article is read aloud once per token. */
+  autoListenToken?: number | null;
 }
 
 export function ArticleModal({
@@ -56,6 +59,7 @@ export function ArticleModal({
   onClose,
   initialArticle,
   isSaved = false,
+  autoListenToken = null,
   onToggleSave,
 }: ArticleModalProps) {
   const router = useRouter();
@@ -880,7 +884,7 @@ export function ArticleModal({
           ) : article ? (
             <article>
               {/* ─── Section: Story Header & Body ──────────────────────────────── */}
-              <div id="section-story" className="scroll-mt-4">
+              <div id="section-story" data-listen-root className="scroll-mt-4">
                 {/* Publisher & Metadata Ribbon */}
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs mb-3">
                   <div className="flex items-center gap-2">
@@ -910,6 +914,17 @@ export function ArticleModal({
                 >
                   {displayTitle}
                 </h1>
+
+                {/* Read aloud: AI voice with device-voice fallback */}
+                <ArticleListenPlayer
+                  articleId={article.id}
+                  lang={articleLang === 'bn' ? 'bn' : 'en'}
+                  title={displayTitle}
+                  summary={displaySummary}
+                  content={displayContent}
+                  ready={!isTranslating}
+                  autoPlayToken={autoListenToken}
+                />
 
                 {/* Cover Image Banner */}
                 {article.imageUrl && !imgError && (
@@ -993,7 +1008,7 @@ export function ArticleModal({
                     <div className="flex flex-col sm:flex-row items-center gap-3 w-full max-w-xs">
                       <Link
                         href={`/login?redirect=${encodeURIComponent(`/?article=${article.id}`)}`}
-                        className="w-full py-2.5 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                        className="whitespace-nowrap w-full py-2.5 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <span>Sign In to Chat</span>
                         <ArrowRight className="w-4 h-4" />
